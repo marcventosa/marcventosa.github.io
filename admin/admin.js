@@ -77,17 +77,33 @@ document.addEventListener('keydown', (e) => {
 const srcToFilename = (src) => String(src).split('/').pop();
 
 // Mirror of the public site's project-loader imageFilter(): builds the CSS
-// filter string for an entry's bw / contrast / threshold options, so the admin
-// thumbnail previews exactly what the live image will look like.
+// filter string for an entry's bw / contrast / threshold / negative options,
+// so the admin thumbnail previews exactly what the live image will look like.
 function entryFilter(entry) {
+  const boost = entry.negative && entry.negativeBrightness
+    ? `brightness(${(entry.negativeBrightness / 100).toFixed(2)})`
+    : '';
   if (entry.threshold) {
     const t = Math.min(0.99, Math.max(0.01, entry.threshold / 100));
     const b = 0.5 / t;
-    return `grayscale(100%) brightness(${b.toFixed(3)}) contrast(1000)`;
+    const filter = `grayscale(100%) brightness(${b.toFixed(3)}) contrast(1000)`;
+    return entry.negative ? `${filter} invert(1)${boost ? ` ${boost}` : ''}` : filter;
   }
   const parts = [];
-  if (entry.bw) parts.push('grayscale(100%)');
+  if (entry.negative && entry.negativeColor) {
+    // Colour-preserving negative: invert lightness, then rotate the hue back
+    // so the image keeps approximately its original colours.
+    if (entry.contrast != null) parts.push(`contrast(${entry.contrast}%)`);
+    parts.push('invert(1)', 'hue-rotate(180deg)');
+    if (boost) parts.push(boost);
+    return parts.join(' ');
+  }
+  if (entry.bw || entry.negative) parts.push('grayscale(100%)');
   if (entry.contrast != null) parts.push(`contrast(${entry.contrast}%)`);
+  if (entry.negative) {
+    parts.push('invert(1)');
+    if (boost) parts.push(boost);
+  }
   return parts.join(' ') || '';
 }
 
@@ -233,6 +249,10 @@ function summarize(e) {
   if (e.bw) s += ' · B&W';
   if (e.contrast != null) s += ` · C${e.contrast}%`;
   if (e.threshold) s += ` · T${e.threshold}`;
+  if (e.negative) {
+    s += e.negativeColor ? ' · NEG COLOR' : ' · NEG';
+    if (e.negativeBrightness) s += ` · W${e.negativeBrightness}%`;
+  }
   return s;
 }
 
@@ -357,8 +377,8 @@ function buildEntryEditor(entry, idx) {
   return wrap;
 }
 
-// Subcard grouping the visual image adjustments: height, B&W, contrast and
-// black threshold.
+// Subcard grouping the visual image adjustments: height, B&W, contrast,
+// black threshold and negative inversion.
 function adjustmentsCard(entry, idx) {
   const card = document.createElement('div');
   card.className = 'subcard';
@@ -379,6 +399,26 @@ function adjustmentsCard(entry, idx) {
     grid.appendChild(field('Height', heightSlider(entry, 0)));
   }
   grid.appendChild(field('B&W', bwInput(entry, idx)));
+  const keepColors = field('Keep colours', negativeColorInput(entry, idx));
+  keepColors.hidden = !entry.negative;
+  const whiteBoost = field(
+    'White boost',
+    imageSlider(entry, 'negativeBrightness', 100, 250, 100, 'Lift the whites after inversion. For fine CAD lines try 150–180.', idx)
+  );
+  whiteBoost.hidden = !entry.negative;
+  const leftMargin = field(
+    'Left margin (vw)',
+    imageSlider(entry, 'negativeMargin', 0, 10, 0, 'Black space to the left of the image (0 = none)', idx)
+  );
+  leftMargin.hidden = !entry.negative;
+  grid.appendChild(field('Negative', negativeInput(entry, idx, (on) => {
+    keepColors.hidden = !on;
+    whiteBoost.hidden = !on;
+    leftMargin.hidden = !on;
+  })));
+  grid.appendChild(keepColors);
+  grid.appendChild(whiteBoost);
+  grid.appendChild(leftMargin);
   grid.appendChild(field('Contrast', imageSlider(entry, 'contrast', 50, 400, 100, 'Contrast around the original (100 = unchanged)', idx)));
   grid.appendChild(field('Black threshold', imageSlider(entry, 'threshold', 0, 100, 0, 'Pixels darker than the threshold become black, lighter become white (0 = off). Great for scanned line plans.', idx)));
 
@@ -519,6 +559,40 @@ function bwInput(entry, idx) {
   cb.addEventListener('change', () => {
     if (cb.checked) entry.bw = true;
     else delete entry.bw;
+    markDirty();
+    refreshCard(entry, idx);
+  });
+  return cb;
+}
+
+// Invert the image to a black & white negative. Kept as its own flag so it can
+// be combined with contrast or the black threshold. onChange reveals the
+// "Keep colours" and "White boost" options only while negative is active.
+function negativeInput(entry, idx, onChange) {
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!entry.negative;
+  cb.title = 'Render this image as a black & white negative';
+  cb.addEventListener('change', () => {
+    if (cb.checked) entry.negative = true;
+    else delete entry.negative;
+    markDirty();
+    refreshCard(entry, idx);
+    if (onChange) onChange(cb.checked);
+  });
+  return cb;
+}
+
+// Colour-preserving negative: invert the lightness while approximately keeping
+// the original hues (invert + hue-rotate 180).
+function negativeColorInput(entry, idx) {
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = !!entry.negativeColor;
+  cb.title = 'Invert lightness while keeping the original hues';
+  cb.addEventListener('change', () => {
+    if (cb.checked) entry.negativeColor = true;
+    else delete entry.negativeColor;
     markDirty();
     refreshCard(entry, idx);
   });

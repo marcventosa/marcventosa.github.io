@@ -32,7 +32,10 @@
         "alt": "Gravetats - Emplaçament",
         "text": "text1",
         "textSide": "right",
-        "imageHeight": 100
+        "imageHeight": 100,
+        "negative": true,
+        "negativeColor": true,
+        "negativeBrightness": 148
       },
       {
         "src": "images/gravetats/maqueta_emplaç.jpg",
@@ -77,11 +80,24 @@
         "src": "images/neoenvelat/encaix-A2-emplaçament.png",
         "alt": "Neo Envelat - Secció",
         "imageHeight": 100,
-        "text": "text1"
+        "text": "text1",
+        "negative": true,
+        "negativeColor": true,
+        "negativeBrightness": 154
       },
       {
         "src": "images/neoenvelat/envelat-foto-1.20.png",
         "alt": "Neo Envelat - Collage",
+        "imageHeight": 60
+      },
+      {
+        "src": "images/neoenvelat/andami-1.png",
+        "alt": "andami-1.png",
+        "imageHeight": 60
+      },
+      {
+        "src": "images/neoenvelat/retall-envelats.png",
+        "alt": "retall-envelats.png",
         "imageHeight": 60
       }
     ],
@@ -150,7 +166,10 @@
       {
         "src": "images/refact/01.EMPLAÇAMENT-A2-01.png",
         "alt": "Refact - Emplaçament",
-        "imageHeight": 100
+        "imageHeight": 100,
+        "negative": true,
+        "negativeColor": true,
+        "text": "text1"
       },
       {
         "src": "images/refact/maqueta_3_1.100.jpg",
@@ -239,7 +258,12 @@
         "src": "images/envoltura/BP3RIBAS (1)-1_peces.png",
         "alt": "Envoltura - BP3RIBAS Peces",
         "text": "text1",
-        "imageHeight": 70
+        "imageHeight": 70,
+        "bw": true,
+        "negative": true,
+        "negativeColor": true,
+        "negativeBrightness": 160,
+        "negativeMargin": 4
       },
       {
         "src": "images/envoltura/BP3RIBAS (1)-03_proces.png",
@@ -278,5 +302,14 @@
       }
     ],
     "label": "PAUHAUS"
+  },
+  {
+    "id": "ZIG-ZAM",
+    "mobileLayout": {
+      "textPosition": "below",
+      "imageAspect": "landscape",
+      "columnCount": 1
+    },
+    "gallery": []
   }
 ]

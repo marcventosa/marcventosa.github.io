@@ -277,8 +277,8 @@ async function translateOne(text) {
     console.warn(`  ${name}: failed, trying next provider (${lastErr && lastErr.message})`);
   }
 
-  console.warn('  all providers failed, keeping original');
-  return text;
+  console.warn('  all providers failed, no translation produced');
+  return null;
 }
 
 async function walk(dir) {
@@ -303,10 +303,12 @@ async function translateWithItalics(text) {
 
   let out = await translateOne(protectedText);
   await sleep(DELAY);
+  if (out == null) return null;
 
   for (let i = 0; i < italics.length; i++) {
     const it = await translateOne(italics[i]);
     await sleep(DELAY);
+    if (it == null) return null;
     out = out.replace(new RegExp(`⟦${i}⟧`), `$${it}$`);
   }
   return out;
@@ -343,7 +345,9 @@ async function translateBlock(block, cache) {
   purpose = headerLines.slice(1).join('\n').trim();
 
   const translatedPurpose = purpose ? await translateWithItalics(purpose) : '';
+  if (translatedPurpose == null) return null;
   const translatedBody = body ? await translateWithItalics(body) : '';
+  if (translatedBody == null) return null;
 
   const newHeader = [title, workshop, translatedPurpose].filter(Boolean).join('\n');
   const result = newHeader
@@ -357,14 +361,26 @@ async function translateBlock(block, cache) {
 async function translateStrings(cache) {
   try {
     const src = JSON.parse(await fs.readFile(STRINGS_PATH, 'utf8'));
+    let prev = {};
+    try {
+      prev = JSON.parse(await fs.readFile(STRINGS_EN_PATH, 'utf8'));
+    } catch {
+      // no previous English file
+    }
     const out = {};
     for (const [key, value] of Object.entries(src)) {
-      const ckey = 's:' + key;
+      const ckey = 's:v2:' + key;
       if (cache[ckey] != null && cache[`${ckey}:src`] === hash(value) && cache[`${ckey}:gl`] === glossaryHash) {
         out[key] = cache[ckey];
       } else {
-        out[key] = await translateOne(value);
+        const translated = await translateOne(value);
         await sleep(DELAY);
+        if (translated == null) {
+          console.warn(`  string "${key}": keeping previous English text`);
+          out[key] = prev[key] != null ? prev[key] : value;
+          continue;
+        }
+        out[key] = translated;
         cache[ckey] = out[key];
         cache[`${ckey}:src`] = hash(value);
         cache[`${ckey}:gl`] = glossaryHash;
@@ -383,21 +399,26 @@ async function translateProfile(cache) {
   const srcPath = path.join(ROOT, 'profile.txt');
   try {
     const content = (await fs.readFile(srcPath, 'utf8')).replace(/\r\n?/g, '\n').trim();
-    const key = 'profile';
+    const key = 'profile:v2';
     let out;
     if (cache[key] != null && cache[`${key}:src`] === hash(content) && cache[`${key}:gl`] === glossaryHash) {
       out = cache[key];
     } else {
       out = await translateOne(content);
       await sleep(DELAY);
+      if (out == null) {
+        console.warn('  profile.txt: translation failed, keeping existing English text');
+        return;
+      }
       cache[key] = out;
       cache[`${key}:src`] = hash(content);
       cache[`${key}:gl`] = glossaryHash;
       await saveCache(cache);
     }
-    const outPath = path.join(ROOT, 'profile.en.txt');
-    await fs.writeFile(outPath, out + '\n', 'utf8');
-    console.log('Translated profile: profile.txt -> profile.en.txt');
+    const body = out + '\n';
+    await fs.writeFile(path.join(ROOT, 'profile.en.txt'), body, 'utf8');
+    await fs.writeFile(path.join(PUBLIC_DIR, 'profile.en.txt'), body, 'utf8');
+    console.log('Translated profile: profile.txt -> profile.en.txt (and public/)');
   } catch (e) {
     console.warn('Could not translate profile.txt:', e.message);
   }
@@ -420,8 +441,19 @@ async function main() {
       const blocks = content.split('//').map((b) => b.trim()).filter((b) => b);
 
       const outBlocks = [];
+      let failed = false;
       for (const block of blocks) {
-        outBlocks.push(await translateBlock(block, cache));
+        const translated = await translateBlock(block, cache);
+        if (translated == null) {
+          failed = true;
+          break;
+        }
+        outBlocks.push(translated);
+      }
+
+      if (failed) {
+        console.warn(`  ${path.relative(ROOT, file)}: translation failed, keeping existing text.en.txt`);
+        continue;
       }
 
       const out = outBlocks.join('\n\n//\n\n');

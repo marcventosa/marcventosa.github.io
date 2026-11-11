@@ -13,6 +13,9 @@ try {
   // ignore
 }
 
+// Reflect the active language on <html> from the start (accessibility/SEO).
+document.documentElement.setAttribute('lang', lang);
+
 function getLang() {
   return lang;
 }

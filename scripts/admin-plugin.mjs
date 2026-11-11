@@ -10,6 +10,8 @@ import { spawn } from 'child_process';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const PROJECTS_PATH = path.join(ROOT, 'projects.json');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const PUBLIC_PROJECTS_PATH = path.join(PUBLIC_DIR, 'projects.json');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const GLOSSARY_PATH = path.join(ROOT, 'glossary.json');
 const IMAGES_DIR = path.join(ROOT, 'images');
@@ -30,6 +32,13 @@ const readJson = async (p, fallback) => {
 
 const writeJson = (p, data) =>
   fs.writeFile(p, JSON.stringify(data, null, 2) + '\n', 'utf8');
+
+// Vite serves public/ before the repo root, so the admin must keep both copies
+// in sync. The build then copies public/projects.json into dist/.
+const writeProjects = async (projects) => {
+  await writeJson(PROJECTS_PATH, projects);
+  await writeJson(PUBLIC_PROJECTS_PATH, projects);
+};
 
 const readBody = (req) =>
   new Promise((resolve, reject) => {
@@ -161,7 +170,7 @@ async function handleApi(req, res, pathname) {
     if (pathname === '/admin-api/projects' && req.method === 'POST') {
       const { projects } = await readBody(req);
       if (!Array.isArray(projects)) throw new Error('projects must be an array');
-      await writeJson(PROJECTS_PATH, projects);
+      await writeProjects(projects);
       return sendJson(res, 200, { ok: true });
     }
 
@@ -217,7 +226,7 @@ async function handleApi(req, res, pathname) {
         mobileLayout: { textPosition: 'below', imageAspect: 'landscape', columnCount: 1 },
         gallery
       });
-      await writeJson(PROJECTS_PATH, projects);
+      await writeProjects(projects);
       return sendJson(res, 200, { ok: true });
     }
 

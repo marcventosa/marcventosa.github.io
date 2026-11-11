@@ -2,6 +2,9 @@ import { getManifest, buildSrcset } from './image-helper.js';
 import { getLang, initLangToggle } from './i18n.js';
 
 const GALLERY_SIZES = '(max-width: 768px) 100vw, 70vw';
+// Negative line drawings (CAD) lose their fine lines when downscaled, so they
+// ask the browser for the largest WebP variant on desktop.
+const NEGATIVE_GALLERY_SIZES = '(max-width: 768px) 100vw, 140vw';
 const COPY_WIDTH = 'min(24vw, 300px)';
 const COPY_COL_GAP = '1rem';
 
@@ -55,7 +58,40 @@ function applyDownloadName(img, name) {
 //   pixels darker than the threshold become pure black, the rest pure white.
 //   Implemented as an extreme contrast step: grayscale → brightness (places the
 //   knee at the threshold luminance) → huge contrast snaps each pixel to 0/1.
+// - negative  → invert the black & white result (pure photographic negative).
+// - negativeBrightness → lift the whites after inversion; useful for fine CAD
+//   lines that get visually thinner when they become white on black.
 function imageFilter(item) {
+  const boost = item.negative && item.negativeBrightness
+    ? `brightness(${(item.negativeBrightness / 100).toFixed(2)})`
+    : '';
+  if (item.threshold) {
+    const t = Math.min(0.99, Math.max(0.01, item.threshold / 100));
+    const b = 0.5 / t;
+    const filter = `grayscale(100%) brightness(${b.toFixed(3)}) contrast(1000)`;
+    return item.negative ? `${filter} invert(1)${boost ? ` ${boost}` : ''}` : filter;
+  }
+  const parts = [];
+  if (item.negative && item.negativeColor) {
+    // Colour-preserving negative: invert lightness, then rotate the hue back
+    // so the image keeps approximately its original colours.
+    if (item.contrast != null) parts.push(`contrast(${item.contrast}%)`);
+    parts.push('invert(1)', 'hue-rotate(180deg)');
+    if (boost) parts.push(boost);
+    return parts.join(' ');
+  }
+  if (item.bw || item.negative) parts.push('grayscale(100%)');
+  if (item.contrast != null) parts.push(`contrast(${item.contrast}%)`);
+  if (item.negative) {
+    parts.push('invert(1)');
+    if (boost) parts.push(boost);
+  }
+  return parts.join(' ') || null;
+}
+
+// The non-negative part of an entry's filter. It is the base image shown under
+// a negative crossfade when the pointer is on the left (original) side.
+function baseFilter(item) {
   if (item.threshold) {
     const t = Math.min(0.99, Math.max(0.01, item.threshold / 100));
     const b = 0.5 / t;
@@ -65,6 +101,70 @@ function imageFilter(item) {
   if (item.bw) parts.push('grayscale(100%)');
   if (item.contrast != null) parts.push(`contrast(${item.contrast}%)`);
   return parts.join(' ') || null;
+}
+
+// Duplicate of a negative image carrying the full negative filter. It sits
+// exactly over the original and crossfades with it, so the image and the black
+// strip fade in/out as one field (see css/negative.css).
+function createNegativeOverlay(img, item) {
+  const overlay = img.cloneNode(true);
+  overlay.classList.add('negative-overlay');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.alt = '';
+  overlay.draggable = false;
+  overlay.style.maxWidth = 'none';
+  overlay.style.maxHeight = 'none';
+  overlay.style.filter = imageFilter(item) || '';
+  overlay.__original = img;
+  return overlay;
+}
+
+// Sample the negative's background colour so the strip behind it can use the
+// exact same tone. This removes the visible rectangular edge of the image while
+// the strip and the image fade together. Uses the same CSS filter in a canvas.
+function negativeBackgroundColor(img, filter) {
+  if (!img || !img.complete || !img.naturalWidth) return null;
+  try {
+    const size = 16;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx || typeof ctx.filter !== 'string') return null;
+    ctx.filter = filter || 'none';
+    ctx.drawImage(img, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+
+    // Use the dominant colour (background) rather than an average: CAD sheets
+    // have drawings near the edges, and averaging would pull the tone away from
+    // the actual paper/background.
+    const buckets = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const key = `${r >> 4},${g >> 4},${b >> 4}`;
+      let entry = buckets.get(key);
+      if (!entry) {
+        entry = { r: 0, g: 0, b: 0, n: 0 };
+        buckets.set(key, entry);
+      }
+      entry.r += r;
+      entry.g += g;
+      entry.b += b;
+      entry.n++;
+    }
+
+    let best = null;
+    for (const entry of buckets.values()) {
+      if (!best || entry.n > best.n) best = entry;
+    }
+    return best
+      ? `rgb(${Math.round(best.r / best.n)}, ${Math.round(best.g / best.n)}, ${Math.round(best.b / best.n)})`
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 // Append text to a node, turning any "$...$" spans into <em> (italic).
@@ -130,13 +230,13 @@ function buildTextBlock({ title = '', subtitle = '', body = '', align = 'center'
 }
 
 // Prepare an image for deferred loading: store src/srcset in data-* attrs.
-function prepareImage(img, src, manifest) {
+function prepareImage(img, src, manifest, sizes = GALLERY_SIZES) {
   img.decoding = 'async';
   img.dataset.src = src;
   const srcset = buildSrcset(manifest, src);
   if (srcset) {
     img.dataset.srcset = srcset;
-    img.dataset.sizes = GALLERY_SIZES;
+    img.dataset.sizes = sizes;
   }
 }
 
@@ -299,6 +399,9 @@ function injectSlideStyle() {
       transition: none !important;
       animation: none !important;
     }
+    .gallery-slide.active {
+      transition: opacity 0.5s ease !important;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -418,6 +521,109 @@ function attachGalleryNavigation(section, gallery) {
     return gallery.querySelectorAll('.gallery-slide');
   }
 
+  let negativeFrame = 0;
+
+  // Place each negative overlay exactly over its original image. The overlay
+  // is hidden until it has a real box, so it can never flash in the corner.
+  function positionNegativeOverlays(slide) {
+    if (!slide) return;
+    slide.querySelectorAll('.negative-overlay').forEach((overlay) => {
+      const original = overlay.__original;
+      if (!original) return;
+      const w = original.offsetWidth;
+      const h = original.offsetHeight;
+      if (!w || !h) return;
+      overlay.style.left = `${original.offsetLeft}px`;
+      overlay.style.top = `${original.offsetTop}px`;
+      overlay.style.width = `${w}px`;
+      overlay.style.height = `${h}px`;
+      overlay.classList.add('negative-overlay-ready');
+    });
+  }
+
+  // Size the black strip from the image's real footprint: it starts at the
+  // image's left edge and runs to the right edge of the viewport. A wide image
+  // grows the strip; a narrow one leaves white space on the left for copy.
+  function measureNegativeBackground() {
+    if (!section.classList.contains('has-negative')) return;
+    const slide = slidesList()[currentIndex];
+    if (!slide) return;
+
+    positionNegativeOverlays(slide);
+
+    // Match the strip to the negative image's own background so the image has
+    // no visible rectangular edge while it fades in.
+    const overlay = slide.querySelector('img.negative-overlay');
+    const original = overlay?.__original;
+    if (overlay && original) {
+      if (!overlay.__negativeBg) {
+        const sampled = negativeBackgroundColor(original, overlay.style.filter);
+        if (sampled) overlay.__negativeBg = sampled;
+      }
+      if (overlay.__negativeBg) section.style.setProperty('--negative-bg', overlay.__negativeBg);
+    }
+
+    let left = Infinity;
+    slide.querySelectorAll('img').forEach((img) => {
+      const rect = img.getBoundingClientRect();
+      if (rect.width > 0) left = Math.min(left, rect.left);
+    });
+    if (!Number.isFinite(left)) return;
+
+    // Black breathing room to the left of the image, controlled per entry in
+    // the admin (0 = the strip starts exactly at the image edge).
+    const marginVw = parseFloat(slide.dataset.negativeMargin || '0');
+    const margin = (window.innerWidth * (Number.isFinite(marginVw) ? marginVw : 0)) / 100;
+    const stripLeft = Math.max(0, left - margin);
+
+    section.style.setProperty('--negative-left', `${stripLeft}px`);
+    section.classList.add('negative-measured');
+
+    // If an unusually wide image reaches the left name column, the site name
+    // must flip to white too (it would otherwise be dark on black).
+    const nameColumn = document.querySelector('.header-left');
+    const nameRight = nameColumn ? nameColumn.getBoundingClientRect().right : 0;
+    section.classList.toggle('negative-covers-name', stripLeft < nameRight);
+  }
+
+  function scheduleNegativeMeasure() {
+    cancelAnimationFrame(negativeFrame);
+    // Measure once synchronously so the strip starts its fade in the same
+    // frame as the incoming slide, then again after paint for late images.
+    measureNegativeBackground();
+    negativeFrame = requestAnimationFrame(measureNegativeBackground);
+  }
+
+  // A negative slide paints the area behind the image black and flips the
+  // right-hand navigation to white (see css/negative.css). Keep that state in
+  // sync with the slide currently on screen.
+  function syncNegativeState() {
+    const slide = slidesList()[currentIndex];
+    const isNegative = !!slide && slide.dataset.negative === '1';
+    section.classList.toggle('has-negative', isNegative);
+    section.classList.remove('negative-hover-off');
+    if (isNegative) {
+      scheduleNegativeMeasure();
+    } else {
+      section.classList.remove('negative-measured', 'negative-covers-name');
+    }
+  }
+
+  // On desktop, the negative scene is a hover state: the right half (the
+  // "next" click zone) shows the negative, the left half shows the original.
+  // Moving right to advance therefore reveals it automatically.
+  const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  function setNegativeHoverFromPointer(clientX) {
+    if (!hoverCapable || !section.classList.contains('has-negative')) {
+      section.classList.remove('negative-hover-off');
+      return;
+    }
+    const rect = section.getBoundingClientRect();
+    const midpoint = rect.left + rect.width / 2;
+    section.classList.toggle('negative-hover-off', clientX < midpoint);
+  }
+
   // On mobile, a slide with side copy has its text revealed one gesture after
   // the image (overlaid, faded in). Desktop never reveals, so this is a no-op
   // there and the existing desktop behavior is preserved.
@@ -433,7 +639,11 @@ function attachGalleryNavigation(section, gallery) {
     const slides = slidesList();
     if (!slides.length) return;
     const slide = slides[index];
-    if (slide) slide.querySelectorAll('img').forEach(activateImage);
+    if (!slide) return;
+    slide.querySelectorAll('img').forEach((img) => {
+      activateImage(img);
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+    });
   }
 
   // Two-step navigation on mobile: the first forward gesture reveals the text
@@ -469,6 +679,7 @@ function attachGalleryNavigation(section, gallery) {
 
     slides[currentIndex].classList.add('active');
     activateSlideAt(currentIndex);
+    syncNegativeState();
 
     // Preload adjacent slides for smooth transitions.
     activateSlideAt((currentIndex + 1) % slides.length);
@@ -485,6 +696,7 @@ function attachGalleryNavigation(section, gallery) {
     currentIndex = 0;
     slides[0].classList.add('active');
     activateSlideAt(0);
+    syncNegativeState();
   }
 
   gallery._resetGallery = resetGallery;
@@ -493,6 +705,8 @@ function attachGalleryNavigation(section, gallery) {
     // On mobile, taps inside the revealed copy (to scroll or select) never
     // navigate. Desktop keeps its existing behavior.
     if (window.innerWidth <= 768 && event.target.closest && event.target.closest('.gallery-side-copy')) return;
+
+    setNegativeHoverFromPointer(event.clientX);
 
     const sectionRect = section.getBoundingClientRect();
     const clickX = event.clientX;
@@ -504,6 +718,16 @@ function attachGalleryNavigation(section, gallery) {
       navigateSlides('next');
     }
   });
+
+  // The hover state follows the pointer side while the project is open.
+  if (hoverCapable) {
+    section.addEventListener('pointermove', (event) => {
+      setNegativeHoverFromPointer(event.clientX);
+    });
+    section.addEventListener('pointerenter', (event) => {
+      setNegativeHoverFromPointer(event.clientX);
+    });
+  }
 
   section.addEventListener('touchstart', (event) => {
     touchStartX = event.changedTouches[0].screenX;
@@ -525,6 +749,22 @@ function attachGalleryNavigation(section, gallery) {
     }
     touchInCopy = false;
   }, { passive: true });
+
+  // Images load lazily: once the active negative image is ready, its real
+  // footprint can size the black strip. Re-measure on resize too.
+  gallery.querySelectorAll('img').forEach((img) => {
+    img.addEventListener('load', () => {
+      positionNegativeOverlays(img.closest('.gallery-slide'));
+      scheduleNegativeMeasure();
+    });
+  });
+  window.addEventListener('resize', scheduleNegativeMeasure);
+
+  // The section is appended to the document after this function runs, so the
+  // first measurement must be repeated once it has a real layout.
+  section._refreshNegativeLayout = scheduleNegativeMeasure;
+
+  syncNegativeState();
 }
 
 async function buildProjectSection(project) {
@@ -549,6 +789,13 @@ async function buildProjectSection(project) {
     if (!item.src) return;
     const slide = document.createElement('div');
     slide.className = 'gallery-slide';
+    if (item.negative) {
+      slide.dataset.negative = '1';
+      slide.classList.add('gallery-slide--negative');
+      slide.style.setProperty('--negative-filter', imageFilter(item) || 'none');
+      const margin = typeof item.negativeMargin === 'number' ? item.negativeMargin : 0;
+      slide.dataset.negativeMargin = String(margin);
+    }
     const imageHeight = (typeof item.imageHeight === 'number') ? item.imageHeight : null;
 
     if (project.mobileLayout) {
@@ -569,7 +816,7 @@ async function buildProjectSection(project) {
         const img = document.createElement('img');
         img.alt = (Array.isArray(item.alt) ? item.alt[idx] : item.alt) || '';
         img.className = 'project-image';
-        const filt = imageFilter(item);
+        const filt = item.negative ? baseFilter(item) : imageFilter(item);
         if (filt) img.style.filter = filt;
         const isMobileImg = window.innerWidth <= 768;
         const h = (typeof heights[idx] === 'number') ? heights[idx] : null;
@@ -581,15 +828,16 @@ async function buildProjectSection(project) {
         img.style.maxWidth = '100%';
         protectGalleryImage(img);
         applyDownloadName(img, downloadName(project.id, galleryIndex + 1, idx));
-        prepareImage(img, src, manifest);
+        prepareImage(img, src, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
         dualWrap.appendChild(img);
+        if (item.negative) dualWrap.appendChild(createNegativeOverlay(img, item));
       });
       slide.appendChild(dualWrap);
     } else {
       const img = document.createElement('img');
       img.alt = item.alt || '';
       img.className = 'project-image';
-      const filt = imageFilter(item);
+      const filt = item.negative ? baseFilter(item) : imageFilter(item);
       if (filt) img.style.filter = filt;
       const isMobileImg = window.innerWidth <= 768;
       img.style.width = isMobileImg ? '100%' : 'auto';
@@ -602,12 +850,25 @@ async function buildProjectSection(project) {
       img.style.maxWidth = '100%';
       protectGalleryImage(img);
       applyDownloadName(img, downloadName(project.id, galleryIndex + 1));
-      prepareImage(img, item.src, manifest);
+      prepareImage(img, item.src, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
       slide.appendChild(img);
 
       if (item.layout || item.text || item.textSide || project.layout) {
         applyImageLayout(slide, item, project.layout || {}, imageHeight, texts, manifest);
       }
+
+      // applyImageLayout may have moved the image into the side-by-side media
+      // wrapper, so the overlay is created after it, next to the final parent.
+      if (item.negative) {
+        img.parentElement.appendChild(createNegativeOverlay(img, item));
+      }
+    }
+
+    if (item.negative) {
+      const bg = document.createElement('div');
+      bg.className = 'negative-bg';
+      bg.setAttribute('aria-hidden', 'true');
+      slide.prepend(bg);
     }
 
     gallery.appendChild(slide);
@@ -625,12 +886,20 @@ async function buildProjectSection(project) {
   attachGalleryNavigation(section, gallery);
 
   // Activate the first slide (and its images), and preload the second one so
-  // the next swipe doesn't wait for a fetch.
+  // the next swipe doesn't wait for a fetch or a decode.
   if (gallery.firstChild) {
     gallery.firstChild.classList.add('active');
-    gallery.firstChild.querySelectorAll('img').forEach(activateImage);
+    gallery.firstChild.querySelectorAll('img').forEach((img) => {
+      activateImage(img);
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+    });
     const second = gallery.children[1];
-    if (second) second.querySelectorAll('img').forEach(activateImage);
+    if (second) {
+      second.querySelectorAll('img').forEach((img) => {
+        activateImage(img);
+        if (typeof img.decode === 'function') img.decode().catch(() => {});
+      });
+    }
   }
 
   return section;
@@ -654,6 +923,7 @@ async function loadProject(projectId) {
   injectSlideStyle();
   const section = await buildProjectSection(project);
   mainContent.appendChild(section);
+  section._refreshNegativeLayout?.();
   return section;
 }
 
@@ -669,6 +939,7 @@ async function loadAllProjects() {
     if (document.getElementById(project.id)) continue;
     const section = await buildProjectSection(project);
     mainContent.appendChild(section);
+    section._refreshNegativeLayout?.();
   }
 }
 
