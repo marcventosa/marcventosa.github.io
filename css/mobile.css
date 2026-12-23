@@ -28,6 +28,13 @@
     --mobile-project-gutter: 12px;
   }
 
+  /* Avoid iOS rubber-band revealing the browser's white canvas around the
+     edge-to-edge negative field. Regular scrolling is unaffected. */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
   /* The landing stays at the top of the flow; scrolling up brings it back.
      Projects/misc open below it and carry their own big running head. */
   .mobile-section-heading {

@@ -8,6 +8,29 @@ const NEGATIVE_GALLERY_SIZES = '(max-width: 768px) 100vw, 140vw';
 const COPY_WIDTH = 'min(24vw, 300px)';
 const COPY_COL_GAP = '1rem';
 
+// Mobile negative slides paint the root and the iOS status-bar / overscroll
+// areas black. Safari needs the theme-color meta tag re-inserted to react to
+// a color change (a plain attribute update is often ignored), so recreate it.
+function setThemeColor(color) {
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    (document.head || document.documentElement).appendChild(meta);
+  }
+  if (meta.getAttribute('content') === color) return;
+  const next = meta.cloneNode(false);
+  next.setAttribute('content', color);
+  meta.parentNode.replaceChild(next, meta);
+}
+
+export function setMobileNegativeSurface(active) {
+  const on = Boolean(active) && window.innerWidth <= 768;
+  document.body.classList.toggle('mobile-negative-active', on);
+  document.documentElement.classList.toggle('mobile-negative-active', on);
+  setThemeColor(on ? '#000000' : '#ffffff');
+}
+
 function protectGalleryImage(image) {
   if (!(image instanceof HTMLImageElement)) return;
 
@@ -671,10 +694,7 @@ function attachGalleryNavigation(section, gallery) {
     // Mobile: paint the root (safe areas + rubber-band overscroll) with the
     // negative field so iOS never flashes white around a negative slide.
     if (window.innerWidth <= 768 && section.classList.contains('mobile-active-project')) {
-      document.body.classList.toggle('mobile-negative-active', isNegative);
-      document.documentElement.classList.toggle('mobile-negative-active', isNegative);
-      const themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', isNegative ? '#000000' : '#ffffff');
+      setMobileNegativeSurface(isNegative);
     }
     if (isNegative) {
       scheduleNegativeMeasure();

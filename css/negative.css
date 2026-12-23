@@ -46,7 +46,11 @@
   }
 
   body.mobile-negative-active {
-    background: transparent !important;
+    background-color: var(--negative-surface) !important;
+    background-image: var(--negative-grain) !important;
+    background-size: 160px 160px;
+    background-repeat: repeat;
+    min-height: 100lvh;
   }
 
   /* Fixed full-screen field behind the content (safe areas, overscroll and

@@ -7,7 +7,8 @@ import {
   loadProject,
   prefetchMobileProjectData,
   ensureProjectNav,
-  reloadAllProjects
+  reloadAllProjects,
+  setMobileNegativeSurface
 } from './project-loader.js';
 import { loadMiscImages } from './misc-loader.js';
 
@@ -104,13 +105,7 @@ function initMobileProjectRouter() {
   // Keep the root surface (iOS status bar safe area / overscroll) in sync with
   // the active mobile slide: black grained field for negative slides, white
   // otherwise.
-  const setNegativeSurface = (active) => {
-    const on = Boolean(active) && isMobile();
-    document.body.classList.toggle('mobile-negative-active', on);
-    document.documentElement.classList.toggle('mobile-negative-active', on);
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute('content', on ? '#000000' : '#ffffff');
-  };
+  const setNegativeSurface = (active) => setMobileNegativeSurface(active);
 
   const hideSections = () => {
     allHideable().forEach((s) => {
@@ -240,6 +235,20 @@ function initMobileProjectRouter() {
       // Instant jump to the section (the section fade supplies the transition);
       // smooth scrolling can be delayed or dropped while the page repaints.
       scrollImmediate(targetY);
+
+      // Safety net for iOS Safari: if the page still cannot scroll far enough
+      // to put the project top at the viewport top (leaving a strip of the
+      // white landing visible), grow the section's tail and retry.
+      requestAnimationFrame(() => {
+        if (!isMobile() || activeSectionId === null) return;
+        const drift = target.getBoundingClientRect().top;
+        if (drift > 1) {
+          const extra = Math.ceil(drift) + 4;
+          const current = parseFloat(getComputedStyle(target).paddingBottom) || 0;
+          target.style.setProperty('padding-bottom', `${current + extra}px`, 'important');
+          scrollImmediate(Math.max(0, target.getBoundingClientRect().top + window.scrollY));
+        }
+      });
     });
   };
 
