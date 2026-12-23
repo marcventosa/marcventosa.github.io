@@ -49,12 +49,14 @@ function buildSrcset(manifest, src) {
 function applyResponsive(img, src, manifest, sizes) {
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.src = src;
+  // Set srcset/sizes BEFORE src so WebKit picks a WebP candidate instead of
+  // starting a download of the full-size original.
   const srcset = buildSrcset(manifest, src);
   if (srcset) {
     img.srcset = srcset;
     if (sizes) img.sizes = sizes;
   }
+  img.src = src;
 }
 
 export { getManifest, getCrops, resolveImageSrc, buildSrcset, applyResponsive };

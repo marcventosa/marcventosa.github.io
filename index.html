@@ -7,6 +7,7 @@
     <meta name="description" content="arquitectura i enginyeria">
     <meta name="theme-color" content="#ffffff">
     <meta name="color-scheme" content="light dark">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="icon" href="favicon.ico" type="image/x-icon">
@@ -59,7 +60,6 @@
     <!-- Restored Slitscan Effect Initialization -->
 <script type="module">
   import CargoSlitScan from './js/cargo-slitscan-enhanced.js';
-  import CargoBackdrop from './js/cargo-backdrop.js';
 
   // Preloaded state following Cargo.site structure
   window.__PRELOADED_STATE__ = {
@@ -68,7 +68,7 @@
         activeBackdrop: "legacy/slitscan",
         backdropSettings: {
           "legacy/slitscan": {
-            image: "images/peces2-bp3.png",
+            image: "images/peces2-bp3@1800w.webp",
             scan_size: 100,
             scan_cycles: 2,
             wiggle: 4,
@@ -86,8 +86,6 @@
   if (!homeSection) {
     console.error('Section #home not found');
   } else {
-    console.log('Initializing optimized slitscan effect for #home section...');
-
     // Get backdrop settings from preloaded state
     const backdropSettings = window.__PRELOADED_STATE__.site.backdrops.backdropSettings["legacy/slitscan"];
 
@@ -110,8 +108,6 @@
       mirror_vertical: false,
       wave_effect: true
     });
-
-    console.log('Optimized slitscan effect initialized successfully for #home section');
 
     // Expose instance so the overlay router can fade it in/out.
     window.slitScan = slitScan;
@@ -165,7 +161,7 @@
 
         <!-- Profile Section -->
         <section id="profile" class="profile-section">
-  <img src="images/dibuix-2.jpeg" alt="Dibuix" class="profile-image">
+  <img src="images/dibuix-2.jpeg" srcset="images/dibuix-2@480w.webp 480w, images/dibuix-2@800w.webp 800w" sizes="(max-width: 768px) 130px, 430px" alt="Dibuix" class="profile-image" loading="lazy" decoding="async">
   <div class="profile-content">
     <div class="profile-content-column">
         <h3 data-i18n="profile.contact.title">Parlem!</h3>

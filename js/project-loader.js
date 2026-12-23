@@ -309,9 +309,10 @@ function activateImage(img) {
   if (!img || img.dataset.activated) return;
   img.dataset.activated = '1';
   bindImageFallback(img);
-  if (img.dataset.src) img.src = img.dataset.src;
+  // srcset/sizes first: otherwise Safari may fetch the full-size original.
   if (img.dataset.srcset) img.srcset = img.dataset.srcset;
   if (img.dataset.sizes) img.sizes = img.dataset.sizes;
+  if (img.dataset.src) img.src = img.dataset.src;
 }
 
 // Negative overlay clones are only shown on desktop; on mobile they are hidden

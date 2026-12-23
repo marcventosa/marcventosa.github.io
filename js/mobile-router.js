@@ -99,7 +99,12 @@ function initMobileProjectRouter() {
 
   const pauseSlitscan = () => {
     const s = window.slitScan;
-    if (s && typeof s.pause === 'function') s.pause();
+    if (!s) return;
+    // setVisibility(false) also clears isVisible, so the slitscan's
+    // visibilitychange handler won't accidentally resume it while a project
+    // is open and the user switches tabs.
+    if (typeof s.setVisibility === 'function') s.setVisibility(false);
+    else if (typeof s.pause === 'function') s.pause();
   };
 
   // Keep the root surface (iOS status bar safe area / overscroll) in sync with

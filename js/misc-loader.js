@@ -202,34 +202,37 @@ async function loadMiscImages() {
           const imgData = group.images[currentIndex];
           if (!imgData || !imgData.src) return;
 
-          const newImg = new Image();
-          newImg.className = 'misc-gallery-img';
-
-          if (imgData.bw) {
-            newImg.classList.add('bw');
-          }
-
           const resolvedSrc = resolveImageSrc(imgData.src, crops);
+          const srcset = buildSrcset(manifest, resolvedSrc);
 
-          newImg.onload = () => {
-            img.src = newImg.src;
-            img.className = newImg.className;
-            img.alt = group.project || group.caption || '';
+          // Load the responsive WebP candidate (srcset/sizes before src) so the
+          // full-size original is never fetched for images that have variants.
+          const preload = new Image();
+          if (srcset) {
+            preload.srcset = srcset;
+            preload.sizes = MISC_SIZES;
+          }
+          preload.onload = () => {
+            img.classList.toggle('bw', !!imgData.bw);
+            img.alt = group.caption || group.project || '';
             img.style.filter = miscImageFilter(imgData);
             fitImage(img);
-            const srcset = buildSrcset(manifest, resolvedSrc);
             if (srcset) {
               img.srcset = srcset;
               img.sizes = MISC_SIZES;
+            } else {
+              img.removeAttribute('srcset');
+              img.removeAttribute('sizes');
             }
+            img.src = resolvedSrc;
           };
-
-          newImg.src = resolvedSrc;
+          preload.src = resolvedSrc;
         };
 
         renderImage();
 
-        if (group.images.length > 1) {
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (group.images.length > 1 && !reducedMotion) {
           const rescaleToFit = () => {
             // Only shrink the card so it stays within the section (never grow).
             const topPx = (parseFloat(galleryDiv.style.top) / 100) * sectionHeight;
@@ -243,16 +246,49 @@ async function loadMiscImages() {
             galleryDiv.style.setProperty('--card-scale', Math.min(newScale, initialScale).toFixed(2));
           };
 
+          let rotateTimer = null;
+          let inView = false;
           const scheduleNext = () => {
-            setTimeout(() => {
+            clearTimeout(rotateTimer);
+            rotateTimer = setTimeout(() => {
+              rotateTimer = null;
+              if (document.hidden || !inView) return;
               currentIndex = (currentIndex + 1) % group.images.length;
               if (Math.random() < 0.5) rescaleToFit();
               renderImage();
               scheduleNext();
             }, rand(2000, 4000));
           };
+          const stopRotation = () => {
+            clearTimeout(rotateTimer);
+            rotateTimer = null;
+          };
 
-          scheduleNext();
+          // Only rotate cards that are on screen, and pause while the tab is
+          // hidden (avoids downloading images the user can't see).
+          if ('IntersectionObserver' in window) {
+            const cardObserver = new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  inView = entry.isIntersecting;
+                  if (inView && !document.hidden) {
+                    if (!rotateTimer) scheduleNext();
+                  } else {
+                    stopRotation();
+                  }
+                });
+              },
+              { threshold: 0.01 }
+            );
+            cardObserver.observe(galleryDiv);
+          } else {
+            inView = true;
+            scheduleNext();
+          }
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopRotation();
+            else if (inView && !rotateTimer) scheduleNext();
+          });
         }
       });
     } catch (e) {
