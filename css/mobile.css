@@ -50,7 +50,7 @@
   .mobile-project-bar .mobile-project-title {
     font-family: var(--font-family-sans);
     font-size: clamp(0.72rem, 2.8vw, 0.86rem);
-    font-weight: 400;
+    font-weight: 500;
     letter-spacing: var(--type-tracking);
     line-height: 1.1;
     text-transform: var(--title-case);
@@ -261,7 +261,7 @@
     pointer-events: auto;
     font-family: var(--font-family-sans) !important;
     font-size: clamp(1.3rem, 5vw, 1.85rem) !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     letter-spacing: var(--type-tracking) !important;
     text-transform: var(--title-case);
     color: #232323 !important;
@@ -301,7 +301,7 @@
     cursor: pointer;
     font-family: var(--font-family-sans) !important;
     font-size: clamp(1.3rem, 5vw, 1.85rem) !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     letter-spacing: var(--type-tracking) !important;
     text-transform: var(--title-case);
     color: #232323 !important;
@@ -584,7 +584,7 @@
     display: block !important;
     width: 90% !important;
     font-size: 16px !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     line-height: var(--type-leading-snug) !important;
     margin: 0 0 0.25rem !important;
     text-align: left !important;
@@ -598,7 +598,7 @@
     font-size: 14px !important;
     line-height: 1.4 !important;
     letter-spacing: var(--type-tracking) !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     color: inherit !important;
     text-align: left !important;
     margin: 0 !important;
@@ -612,7 +612,7 @@
     line-height: 1.45 !important;
     letter-spacing: var(--type-tracking) !important;
     color: #444 !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     text-align: left !important;
     margin: 0.9rem 0 0.4rem !important;
     white-space: pre-wrap !important;
@@ -621,7 +621,7 @@
   .gallery-slide--portrait .gallery-side-copy .gallery-text strong,
   .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle strong,
   .gallery-slide--portrait .gallery-side-copy .gallery-text-title strong {
-    font-weight: 500 !important;
+    font-weight: 600 !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-columns {
@@ -657,7 +657,7 @@
   .gallery-text-title {
     font-size: 1rem !important;
     line-height: var(--type-leading-snug) !important;
-    font-weight: 400 !important;
+    font-weight: 500 !important;
     margin-bottom: 0.6rem !important;
   }
 
