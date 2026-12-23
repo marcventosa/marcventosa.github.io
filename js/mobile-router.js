@@ -8,7 +8,7 @@ import {
   prefetchMobileProjectData,
   ensureProjectNav,
   reloadAllProjects,
-  setMobileNegativeSurface
+  syncMobileNegativeSurface
 } from './project-loader.js';
 import { loadMiscImages } from './misc-loader.js';
 
@@ -107,10 +107,18 @@ function initMobileProjectRouter() {
     else if (typeof s.pause === 'function') s.pause();
   };
 
-  // Keep the root surface (iOS status bar safe area / overscroll) in sync with
-  // the active mobile slide: black grained field for negative slides, white
-  // otherwise.
-  const setNegativeSurface = (active) => setMobileNegativeSurface(active);
+  // Keep the root surface + iOS edge strips in sync with the active slide and
+  // scroll position (see syncMobileNegativeSurface in project-loader.js).
+  const setNegativeSurface = () => syncMobileNegativeSurface();
+
+  let surfaceFrame = 0;
+  const scheduleSurfaceSync = () => {
+    if (surfaceFrame) return;
+    surfaceFrame = requestAnimationFrame(() => {
+      surfaceFrame = 0;
+      setNegativeSurface();
+    });
+  };
 
   const hideSections = () => {
     allHideable().forEach((s) => {
@@ -387,9 +395,17 @@ function initMobileProjectRouter() {
     () => {
       if (!isMobile()) return;
       syncLandingFromScroll();
+      scheduleSurfaceSync();
     },
     { passive: true }
   );
+
+  // Safari toolbars change the visual viewport height while scrolling; keep
+  // the negative root/edge strips and menu state in sync.
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleSurfaceSync, { passive: true });
+  }
+  window.addEventListener('resize', scheduleSurfaceSync, { passive: true });
 
   // Pause the slitscan while the landing is offscreen and resume it as soon as
   // any part of the landing comes back into view (scrolling up or returning).
@@ -461,6 +477,7 @@ function initMobileProjectRouter() {
       showLanding();
     } else {
       hideSections();
+      setNegativeSurface();
       setHistory(null);
     }
   });

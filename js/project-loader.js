@@ -8,9 +8,8 @@ const NEGATIVE_GALLERY_SIZES = '(max-width: 768px) 100vw, 140vw';
 const COPY_WIDTH = 'min(24vw, 300px)';
 const COPY_COL_GAP = '1rem';
 
-// Mobile negative slides paint the root and the iOS status-bar / overscroll
-// areas black. Safari needs the theme-color meta tag re-inserted to react to
-// a color change (a plain attribute update is often ignored), so recreate it.
+// Older Safari / Android browsers read theme-color; Safari 26+ also samples
+// opaque fixed elements at the viewport edges (see .negative-edge below).
 function setThemeColor(color) {
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
@@ -24,11 +23,53 @@ function setThemeColor(color) {
   meta.parentNode.replaceChild(next, meta);
 }
 
-export function setMobileNegativeSurface(active) {
-  const on = Boolean(active) && window.innerWidth <= 768;
-  document.body.classList.toggle('mobile-negative-active', on);
-  document.documentElement.classList.toggle('mobile-negative-active', on);
-  setThemeColor(on ? '#000000' : '#ffffff');
+let negativeEdgeStrips = null;
+
+function ensureNegativeEdgeStrips() {
+  if (negativeEdgeStrips) return;
+  const top = document.createElement('div');
+  top.className = 'negative-edge negative-edge--top';
+  top.setAttribute('aria-hidden', 'true');
+  const bottom = document.createElement('div');
+  bottom.className = 'negative-edge negative-edge--bottom';
+  bottom.setAttribute('aria-hidden', 'true');
+  document.body.append(top, bottom);
+  negativeEdgeStrips = { top, bottom };
+}
+
+// Keep the mobile negative field in sync with the scroll geometry: root black
+// + status bar strip only when the negative fills the top edge; bottom strip
+// whenever the negative reaches the bottom edge (even while peeking at the
+// white landing above it). This avoids dark status-bar text on the white menu
+// and gives Safari an opaque fixed strip to tint its toolbars with.
+export function syncMobileNegativeSurface() {
+  const mobile = window.innerWidth <= 768;
+  const activeSection = document.querySelector('.project-section.mobile-active-project');
+  const isNegative =
+    mobile && !!activeSection && activeSection.classList.contains('has-negative');
+
+  let topIsProject = false;
+  let bottomIsProject = false;
+  if (isNegative) {
+    const landing = document.getElementById('home');
+    const landingHeight = landing ? landing.offsetHeight : window.innerHeight;
+    const y = window.scrollY;
+    const viewportHeight =
+      (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    topIsProject = y >= landingHeight - 1;
+    bottomIsProject = y + viewportHeight > landingHeight + 1;
+    if (topIsProject || bottomIsProject) ensureNegativeEdgeStrips();
+  }
+
+  const root = document.documentElement;
+  const body = document.body;
+  root.classList.toggle('mobile-negative-active', topIsProject);
+  body.classList.toggle('mobile-negative-active', topIsProject);
+  root.classList.toggle('mobile-negative-top', topIsProject);
+  body.classList.toggle('mobile-negative-top', topIsProject);
+  root.classList.toggle('mobile-negative-bottom', bottomIsProject);
+  body.classList.toggle('mobile-negative-bottom', bottomIsProject);
+  setThemeColor(topIsProject ? '#000000' : '#ffffff');
 }
 
 function protectGalleryImage(image) {
@@ -598,6 +639,8 @@ function attachGalleryNavigation(section, gallery) {
   let touchIntent = null;
   let touchInCopy = false;
   let suppressClickUntil = 0;
+  let suppressNextClick = false;
+  let suppressClickTimer = null;
 
   const REVEAL_CLASS = 'mobile-text-revealed';
 
@@ -695,7 +738,7 @@ function attachGalleryNavigation(section, gallery) {
     // Mobile: paint the root (safe areas + rubber-band overscroll) with the
     // negative field so iOS never flashes white around a negative slide.
     if (window.innerWidth <= 768 && section.classList.contains('mobile-active-project')) {
-      setMobileNegativeSurface(isNegative);
+      syncMobileNegativeSurface();
     }
     if (isNegative) {
       scheduleNegativeMeasure();
@@ -857,10 +900,15 @@ function attachGalleryNavigation(section, gallery) {
   gallery._resetGallery = resetGallery;
 
   section.addEventListener('click', (event) => {
-    // On mobile, taps inside the revealed copy (to scroll or select) never
-    // navigate. Desktop keeps its existing behavior.
+    // On mobile, only a scrollable long-copy block catches taps (so the user
+    // can scroll/select inside it). Normal revealed copy still advances.
     if (window.innerWidth <= 768) {
-      if (event.target.closest && event.target.closest('.gallery-side-copy')) return;
+      if (event.target.closest && event.target.closest('.gallery-side-copy.copy-scroll')) return;
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        clearTimeout(suppressClickTimer);
+        return;
+      }
       if (performance.now() < suppressClickUntil) return;
     }
 
@@ -904,18 +952,21 @@ function attachGalleryNavigation(section, gallery) {
   section.addEventListener('touchstart', (event) => {
     if (window.innerWidth > 768) return;
     const t = event.changedTouches[0];
-    touchStartX = t.screenX;
-    touchStartY = t.screenY;
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
     touchStartTime = performance.now();
     touchIntent = null;
-    touchInCopy = !!(event.target.closest && event.target.closest('.gallery-side-copy'));
+    touchInCopy = !!(
+      event.target.closest &&
+      event.target.closest('.gallery-side-copy.copy-scroll')
+    );
   }, { passive: true });
 
   section.addEventListener('touchmove', (event) => {
     if (window.innerWidth > 768 || touchInCopy) return;
     const t = event.changedTouches[0];
-    const dx = t.screenX - touchStartX;
-    const dy = t.screenY - touchStartY;
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
     if (!touchIntent && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
       touchIntent = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
     }
@@ -933,8 +984,8 @@ function attachGalleryNavigation(section, gallery) {
   section.addEventListener('touchend', (event) => {
     if (window.innerWidth > 768) return;
     const t = event.changedTouches[0];
-    const dx = t.screenX - touchStartX;
-    const dy = t.screenY - touchStartY;
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
     const dt = Math.max(1, performance.now() - touchStartTime);
     const wasHorizontal = touchIntent === 'x';
     touchIntent = null;
@@ -952,7 +1003,12 @@ function attachGalleryNavigation(section, gallery) {
       Math.abs(dx) >= Math.abs(dy) * 1.1;
     if (!isSwipe) return;
 
-    suppressClickUntil = performance.now() + 450;
+    suppressClickUntil = performance.now() + 700;
+    suppressNextClick = true;
+    clearTimeout(suppressClickTimer);
+    suppressClickTimer = setTimeout(() => {
+      suppressNextClick = false;
+    }, 700);
     if (dx < 0) navigateSlides('next');
     else navigateSlides('prev');
   }, { passive: true });
@@ -984,6 +1040,20 @@ function attachGalleryNavigation(section, gallery) {
       requestAnimationFrame(() => fitMobileCopy(active));
     }
   });
+  // Safari's toolbars animate the visual viewport height while scrolling.
+  let copyViewportFrame = 0;
+  window.visualViewport?.addEventListener(
+    'resize',
+    () => {
+      if (window.innerWidth > 768) return;
+      cancelAnimationFrame(copyViewportFrame);
+      copyViewportFrame = requestAnimationFrame(() => {
+        const active = slidesList()[currentIndex];
+        if (active && isRevealed(active)) fitMobileCopy(active);
+      });
+    },
+    { passive: true }
+  );
 
   // The section is appended to the document after this function runs, so the
   // first measurement must be repeated once it has a real layout.

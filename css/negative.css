@@ -53,19 +53,52 @@
     min-height: 100lvh;
   }
 
-  /* Fixed full-screen field behind the content (safe areas, overscroll and
+  /* Fixed over-sized field behind the content (safe areas, overscroll and
      any gap during iOS rubber-banding stay black). */
   body.mobile-negative-active::before {
     content: '';
     position: fixed;
-    inset: 0;
-    height: 100lvh;
+    top: -120px;
+    left: 0;
+    right: 0;
+    bottom: -120px;
     z-index: 0;
     pointer-events: none;
     background-color: var(--negative-surface);
     background-image: var(--negative-grain);
     background-size: 160px 160px;
     background-repeat: repeat;
+  }
+
+  /* Safari 26/27 tints its status bar / bottom toolbar from opaque fixed
+     elements touching the viewport edge. These two real strips stay hidden
+     with display:none until a negative slide reaches that edge. */
+  .negative-edge {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background-color: var(--negative-surface);
+    background-image: var(--negative-grain);
+    background-size: 160px 160px;
+    background-repeat: repeat;
+  }
+
+  .negative-edge--top {
+    top: 0;
+    height: max(12px, env(safe-area-inset-top, 0px));
+  }
+
+  .negative-edge--bottom {
+    bottom: 0;
+    height: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  html.mobile-negative-top .negative-edge--top,
+  html.mobile-negative-bottom .negative-edge--bottom {
+    display: block;
   }
 
   .gallery-slide--negative .project-image:not(.negative-overlay) {

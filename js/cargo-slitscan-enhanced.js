@@ -27,22 +27,34 @@ class CargoSlitScan {
     // Initialize state
     this.isVisible = true;
     this.isPaused = false;
+    this.isMobile = window.innerWidth <= 768;
     
     // Animation variables
     this.animationId = null;
     this.time = 0;
-    this.mouseX = 0;
-    this.mouseY = 0;
+    this.mouseX = 0.5;
+    this.mouseY = 0.5;
     this.lastMouseX = 0;
     this.lastMouseY = 0;
     this.mouseInfluence = 0;
-    this.mouseLerp = true; // For smooth lerped mouse offset
+    this.mouseLerp = 0.5; // For smooth lerped mouse offset (centered)
     this.scrollProgress = 1;
     
-    // Performance optimizations
+    // Performance optimizations: cap phones at 30fps (desktop keeps every frame)
     this.lastFrameTime = 0;
-    this.frameRate = 1000 / 300;
-    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.frameRate = this.isMobile ? 1000 / 30 : 1000 / 300;
+    this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.reducedMotion = this.motionQuery.matches;
+    this.motionQuery.addEventListener?.('change', (e) => {
+      this.reducedMotion = e.matches;
+      if (e.matches) {
+        this.pause();
+        this.render(performance.now());
+      } else if (this.isVisible) {
+        if (!this._animate) this.startAnimation();
+        else this.resume();
+      }
+    });
     this._animate = null; 
     
     // Initialize canvas and context
@@ -157,7 +169,7 @@ class CargoSlitScan {
         }, 50); // 50ms throttle
       };
       
-      document.addEventListener('scroll', handleScroll);
+      document.addEventListener('scroll', handleScroll, { passive: true });
       this.removeScrollListener = () => document.removeEventListener('scroll', handleScroll);
     }
     
@@ -174,6 +186,7 @@ class CargoSlitScan {
         width = Math.round(width * (this.maxRenderHeight / height));
         height = this.maxRenderHeight;
       }
+      if (width === this.config.width && height === this.config.height) return;
       this.config.width = width;
       this.config.height = height;
       this.canvas.width = width;
@@ -206,8 +219,16 @@ class CargoSlitScan {
         this.render(performance.now());
       }
     };
-    window.addEventListener('resize', handleResize);
-    this.removeResizeListener = () => window.removeEventListener('resize', handleResize);
+    let resizeTimer = null;
+    const debouncedResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(handleResize, 140);
+    };
+    window.addEventListener('resize', debouncedResize, { passive: true });
+    this.removeResizeListener = () => {
+      clearTimeout(resizeTimer);
+      window.removeEventListener('resize', debouncedResize);
+    };
   }
 
   startAnimation() {
@@ -220,6 +241,7 @@ class CargoSlitScan {
       requestAnimationFrame((t) => this.render(t));
       return;
     }
+
     // Pause the loop when the tab is hidden or the canvas is out of view.
     const onVisibilityChange = () => {
       if (document.hidden) this.pause();
@@ -318,36 +340,43 @@ class CargoSlitScan {
   }
 
   renderVerticalSlitscan(scanOffset, wiggle) {
-    // Draw each column as a subpixel-wide slice for a smoother effect
+    // Draw columns as slices. Phones use 1px strips (half the draw calls) and
+    // we avoid per-strip save/restore for a big win on mobile GPUs.
     const cycleLength = this.config.width / this.config.scan_cycles;
-    const stripWidth = 0.5; // Subpixel width for ultra-smoothness
+    const stripWidth = this.isMobile ? 1 : 0.5;
+    const ctx = this.ctx;
+    ctx.save();
     for (let x = 0; x < this.config.width; x += stripWidth) {
       const cyclePosition = (x % cycleLength) / cycleLength;
       const wave = Math.sin(cyclePosition * Math.PI * 2 + scanOffset) * wiggle;
       const waveX = x + wave;
       const sourceX = Math.max(0, Math.min(this.scaledWidth - stripWidth, waveX - this.imageOffsetX));
-      this.ctx.save();
-      this.ctx.setTransform(stripWidth, 0, 0, 1, x, this.imageOffsetY);
-      this.ctx.drawImage(
+      ctx.setTransform(stripWidth, 0, 0, 1, x, this.imageOffsetY);
+      ctx.drawImage(
         this.image,
         sourceX / this.imageScale, 0,
         stripWidth / this.imageScale, this.image.height,
         0, 0,
         1, this.scaledHeight
       );
-      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      this.ctx.restore();
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.restore();
   }
 
   applyMirroringEffects() {
     if (!this.config.mirror_horizontal && !this.config.mirror_vertical) return;
 
-    // Create a temporary canvas to hold the current frame
-    const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = this.config.width;
-    tempCanvas.height = this.config.height;
+    // Reuse a single offscreen canvas instead of allocating one per frame.
+    if (!this._mirrorCanvas) {
+      this._mirrorCanvas = document.createElement('canvas');
+    }
+    const tempCanvas = this._mirrorCanvas;
+    if (tempCanvas.width !== this.config.width) tempCanvas.width = this.config.width;
+    if (tempCanvas.height !== this.config.height) tempCanvas.height = this.config.height;
     const tempCtx = tempCanvas.getContext('2d');
+    tempCtx.setTransform(1, 0, 0, 1, 0, 0);
+    tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
     tempCtx.drawImage(this.canvas, 0, 0);
 
     this.ctx.save();

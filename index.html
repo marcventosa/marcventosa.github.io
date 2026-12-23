@@ -102,7 +102,7 @@
       wiggle: isMobile ? 3 : backdropSettings.wiggle,
       target_speed: isMobile ? 22 : backdropSettings.target_speed,
       orientation: backdropSettings.orientation,
-      mouse_interaction: backdropSettings.mouse_interaction,
+      mouse_interaction: isMobile ? false : backdropSettings.mouse_interaction,
       scroll_interaction: backdropSettings.scroll_interaction,
       mirror_horizontal: true,
       mirror_vertical: false,

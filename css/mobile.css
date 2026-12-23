@@ -33,6 +33,14 @@
   html,
   body {
     overscroll-behavior-y: none;
+    min-height: 100vh;
+  }
+
+  @supports (height: 100lvh) {
+    html,
+    body {
+      min-height: 100lvh;
+    }
   }
 
   /* The landing stays at the top of the flow; scrolling up brings it back.
@@ -40,7 +48,8 @@
   .mobile-section-heading {
     display: block;
     position: absolute;
-    top: calc(0.7rem + env(safe-area-inset-top, 0px));
+    /* Leave room for the iOS edge strip (min 12px) above the running head. */
+    top: calc(12px + 0.35rem + env(safe-area-inset-top, 0px));
     left: var(--mobile-project-gutter);
     right: var(--mobile-project-gutter);
     z-index: 3;
@@ -66,8 +75,12 @@
   }
 
   .landing-section {
+    /* Stable flow height: collapsing/expanding Safari toolbars changes dvh,
+       which would shift the project top and expose a strip of white landing.
+       The visible menu stays anchored in #slitscan-overlay (100dvh). */
     height: 100vh;
-    height: 100dvh;
+    height: 100lvh;
+    min-height: 100lvh;
     /* Explicit white so the landing stays white even while the root is
        painted with the negative field during a peek at the menu. */
     background-color: #fff;
@@ -181,6 +194,7 @@
     justify-content: flex-start !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
+    overscroll-behavior: contain;
     background: #fff !important;
     z-index: 10;
     opacity: 0;
@@ -363,8 +377,10 @@
     min-height: calc(100lvh + 1px) !important;
     overflow: visible !important;
     margin: 0 !important;
-    /* Reserve the top band for the big running-head title. */
-    padding: calc(3.6rem + env(safe-area-inset-top, 0px)) 0 2rem !important;
+    /* Reserve the top band for the big running-head title and the bottom
+       safe area for the home indicator. */
+    padding: calc(3.6rem + env(safe-area-inset-top, 0px)) 0
+      calc(2rem + env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box !important;
     gap: 0;
     display: flex !important;
@@ -374,6 +390,7 @@
 
   #misc-section {
     padding-top: calc(3.8rem + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .project-gallery {
@@ -505,7 +522,8 @@
 
   .gallery-slide:has(.gallery-side-copy) {
     overflow: visible !important;
-    min-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100lvh;
     display: flex !important;
   }
 
