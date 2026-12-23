@@ -348,7 +348,12 @@
     width: 100vw !important;
     height: auto !important;
     min-height: 100vh !important;
-    min-height: 100dvh !important;
+    min-height: calc(100dvh + 1px) !important;
+    /* iOS: 100dvh can be shorter than the real on-screen viewport depending
+       on Safari's toolbar state; then the page cannot scroll far enough to
+       hide the white landing above the project. lvh is the largest viewport
+       height, guaranteeing the section always covers a full screen. */
+    min-height: calc(100lvh + 1px) !important;
     overflow: visible !important;
     margin: 0 !important;
     /* Reserve the top band for the big running-head title. */
