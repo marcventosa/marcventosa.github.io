@@ -95,8 +95,14 @@
   #title-principal,
   #data-principal {
     display: block;
-    font-size: 3.4vw;
-    line-height: 1;
+    font-size: clamp(13px, 3.4vw, 18px);
+    line-height: 1.1;
+  }
+
+  #wip-label {
+    font-size: 12px;
+    opacity: 1 !important;
+    color: #555 !important;
   }
 
   /* Mobile only: title top-right (right aligned), year/date bottom-left
@@ -130,12 +136,19 @@
     top: auto;
     transform: translateZ(0);
     will-change: opacity;
-    font-size: 3.4vw;
+    font-size: clamp(13px, 3.4vw, 18px);
     line-height: 1;
     text-align: left;
     min-height: 0 !important;
     min-width: 0 !important;
     padding: 0 0.75rem 0 0;
+  }
+
+  /* 44×44 touch target around the small visible label, without shifting it. */
+  .lang-toggle::before {
+    content: '';
+    position: absolute;
+    inset: -16px -8px;
   }
 
   /* Auxiliary texts fade in when the landing returns into view. */
@@ -186,8 +199,8 @@
     height: 100dvh !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: calc(min(60vw, 350px) - 2rem + env(safe-area-inset-top, 0px))
-      var(--mobile-gutter) calc(3rem + env(safe-area-inset-bottom, 0px)) !important;
+    padding: calc(min(60vw, 350px, 42dvh) - 2rem + env(safe-area-inset-top, 0px))
+      var(--mobile-gutter) calc(7.5rem + env(safe-area-inset-bottom, 0px)) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -233,6 +246,9 @@
   body.mobile-profile-open .lang-toggle {
     opacity: 1 !important;
     pointer-events: auto !important;
+    /* Small white halo so the fixed toggle stays clean over scrolling copy. */
+    background: #fff;
+    box-shadow: 0 0 0 7px #fff;
   }
 
   /* Profile photo: mirror the desktop treatment, where the photo hangs off the
@@ -243,6 +259,7 @@
     top: -4rem !important;
     left: -10vw !important;
     right: auto !important;
+    width: min(80vw, 460px) !important;
     max-width: min(80vw, 460px) !important;
     max-height: none !important;
     margin: 0 !important;
@@ -304,7 +321,9 @@
     display: flex !important;
     align-items: center;
     justify-content: flex-end;
-    padding: 0 !important;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.2rem 0 !important;
     cursor: pointer;
     font-family: var(--font-family-sans) !important;
     font-size: clamp(1.3rem, 5vw, 1.85rem) !important;
@@ -317,6 +336,14 @@
     transition: color 0.4s ease, opacity 0.18s ease !important;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+
+  /* Short landscape screens: keep all 8 menu items on screen. */
+  @media (max-height: 500px) {
+    .landing-nav-links .landing-nav-link {
+      min-height: 30px;
+      padding: 0 !important;
+    }
   }
 
   .landing-nav-links .landing-nav-link.active {
@@ -868,6 +895,43 @@
 
   .profile-column:last-child {
     grid-column: 1 !important;
+  }
+
+  /* Profile typography & touch targets (readable on 320–430 px). */
+  body.mobile-profile-open .profile-text p,
+  body.mobile-profile-open #profile-intro,
+  body.mobile-profile-open #profile-education {
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+  }
+
+  body.mobile-profile-open .profile-text h3 {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+  }
+
+  body.mobile-profile-open .profile-accordion summary {
+    min-height: 44px;
+    padding: 0.6rem 0;
+    display: flex;
+    align-items: center;
+    font-size: 14px !important;
+  }
+
+  body.mobile-profile-open .trajectoria-item {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  body.mobile-profile-open #trajectoria-list span {
+    color: #555 !important;
+  }
+
+  body.mobile-profile-open .registre-title,
+  body.mobile-profile-open .registre-desc,
+  body.mobile-profile-open .registre-date {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
   }
 }
 

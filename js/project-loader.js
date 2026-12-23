@@ -1072,7 +1072,8 @@ async function buildProjectSection(project) {
   // of the section, like an editorial title, instead of a fixed nav bar.
   const mobileHeading = document.createElement('div');
   mobileHeading.className = 'mobile-section-heading';
-  mobileHeading.setAttribute('aria-hidden', 'true');
+  mobileHeading.setAttribute('role', 'heading');
+  mobileHeading.setAttribute('aria-level', '2');
   mobileHeading.textContent = project.label || project.id;
   section.appendChild(mobileHeading);
 

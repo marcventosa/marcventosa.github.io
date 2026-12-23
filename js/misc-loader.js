@@ -75,7 +75,8 @@ async function loadMiscImages() {
 
       const mobileHeading = document.createElement('div');
       mobileHeading.className = 'mobile-section-heading';
-      mobileHeading.setAttribute('aria-hidden', 'true');
+      mobileHeading.setAttribute('role', 'heading');
+      mobileHeading.setAttribute('aria-level', '2');
       mobileHeading.textContent = ':~}';
       section.appendChild(mobileHeading);
 
