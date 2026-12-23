@@ -435,7 +435,7 @@ async function handleApi(req, res, pathname) {
       const safeId = safeSegment(projectId);
       const safeName = safeSegment(filename);
       if (!isCropSupported(safeName)) {
-        throw new Error('Crop supports PNG, JPG and WebP images only');
+        throw new Error('Crop supports PNG, JPG, WebP and GIF images only');
       }
       const sourceRel = `images/${safeId}/${safeName}`;
       const sourceAbs = path.join(IMAGES_DIR, safeId, safeName);

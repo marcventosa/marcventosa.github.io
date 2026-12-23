@@ -18,7 +18,7 @@ export const CROPS_PATH = path.join(ROOT, 'image-crops.json');
 export const PUBLIC_CROPS_PATH = path.join(ROOT, 'public', 'image-crops.json');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const OPTIMIZE_SCRIPT = path.join(ROOT, 'scripts', 'optimize-images.mjs');
-const SUPPORTED_RE = /\.(png|jpe?g|webp)$/i;
+const SUPPORTED_RE = /\.(png|jpe?g|webp|gif)$/i;
 
 async function readJson(file, fallback) {
   try {
@@ -85,6 +85,36 @@ export async function generateCrop(sourceRel, outputRel, crop) {
   const width = Math.max(1, Math.min(W - left, Math.round(c.w * W)));
   const height = Math.max(1, Math.min(H - top, Math.round(c.h * H)));
   const ext = path.extname(dest).toLowerCase();
+
+  // Animated GIFs: read every frame so the crop keeps the animation. Sharp
+  // applies extract() to each page when the input is loaded with animated:true.
+  if (ext === '.gif') {
+    const animated = await sharp(src, { animated: true }).metadata();
+    if (!animated.width || !animated.pageHeight) throw new Error('Invalid GIF dimensions');
+    // Recalculate against the per-frame size (animated metadata height includes
+    // every stacked page; the default metadata used above is the first frame).
+    const frameW = animated.width;
+    const frameH = animated.pageHeight;
+    const gLeft = Math.round(c.x * frameW);
+    const gTop = Math.round(c.y * frameH);
+    const gWidth = Math.max(1, Math.min(frameW - gLeft, Math.round(c.w * frameW)));
+    const gHeight = Math.max(1, Math.min(frameH - gTop, Math.round(c.h * frameH)));
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    const tmpGif = path.join(path.dirname(dest), `.${path.basename(dest, ext)}.${process.pid}.tmp${ext}`);
+    try {
+      await sharp(src, { animated: true })
+        .extract({ left: gLeft, top: gTop, width: gWidth, height: gHeight })
+        .gif()
+        .toFile(tmpGif);
+      await fs.rename(tmpGif, dest).catch(async () => {
+        await fs.unlink(dest).catch(() => {});
+        await fs.rename(tmpGif, dest);
+      });
+    } finally {
+      await fs.unlink(tmpGif).catch(() => {});
+    }
+    return { width: gWidth, height: gHeight };
+  }
 
   await fs.mkdir(path.dirname(dest), { recursive: true });
   let out = pipeline.extract({ left, top, width, height });

@@ -350,7 +350,7 @@ function buildEntryCard(entry, idx) {
     im.title = 'Click to enlarge';
     im.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(url); });
     cell.appendChild(im);
-    if (/\.(png|jpe?g|webp)$/i.test(filename)) {
+    if (/\.(png|jpe?g|webp|gif)$/i.test(filename)) {
       const cropBtn = btn('Crop', () => openCropEditor(filename), 'thumb-crop' + (cropEntry ? ' has-crop' : ''));
       cropBtn.title = 'Crop (original kept)';
       cropBtn.addEventListener('click', (e) => e.stopPropagation());
@@ -1146,7 +1146,7 @@ function renderLibrary() {
     const addBtn = btn('＋', () => { project().gallery.push({ src: sourceKey, alt: name }); renderGallery(); markDirty(); });
     const delBtn = btn('🗑', () => deleteImage(name));
     const buttons = [];
-    if (/\.(png|jpe?g|webp)$/i.test(name)) {
+    if (/\.(png|jpe?g|webp|gif)$/i.test(name)) {
       const cropBtn = btn('Crop', () => openCropEditor(name), 'crop-btn' + (cropEntry ? ' has-crop' : ''));
       cropBtn.title = cropEntry ? 'Edit crop (original kept)' : 'Crop (original kept)';
       buttons.push(cropBtn);
