@@ -35,11 +35,31 @@
 @media (max-width: 768px) {
   /* Paint the root (iOS status-bar safe area and rubber-band overscroll)
      with the same grained black field so no white band shows around a
-     negative slide. */
-  html.mobile-negative-active,
-  body.mobile-negative-active {
+     negative slide. Also declare a dark color scheme so Safari tints its
+     status bar / toolbar areas dark instead of white. */
+  html.mobile-negative-active {
+    color-scheme: dark;
     background-color: var(--negative-surface) !important;
     background-image: var(--negative-grain) !important;
+    background-size: 160px 160px;
+    background-repeat: repeat;
+  }
+
+  body.mobile-negative-active {
+    background: transparent !important;
+  }
+
+  /* Fixed full-screen field behind the content (safe areas, overscroll and
+     any gap during iOS rubber-banding stay black). */
+  body.mobile-negative-active::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    height: 100lvh;
+    z-index: 0;
+    pointer-events: none;
+    background-color: var(--negative-surface);
+    background-image: var(--negative-grain);
     background-size: 160px 160px;
     background-repeat: repeat;
   }
