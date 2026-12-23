@@ -1183,7 +1183,15 @@ async function openCropEditor(filename) {
   const existing = state.crops && state.crops[sourceKey];
   const modal = $('#crop-modal');
   const img = $('#crop-img');
-  const initCrop = existing && existing.crop ? { ...existing.crop } : { x: 0, y: 0, w: 1, h: 1 };
+  const existingCrop = existing && existing.crop ? existing.crop : null;
+  const initCrop = existingCrop
+    ? {
+        x: existingCrop.x ?? 0,
+        y: existingCrop.y ?? 0,
+        w: existingCrop.w ?? 1,
+        h: existingCrop.h ?? 1
+      }
+    : { x: 0, y: 0, w: 1, h: 1 };
 
   cropEditor = {
     projectId: currentId,
@@ -1191,6 +1199,7 @@ async function openCropEditor(filename) {
     sourceKey,
     existing: !!existing,
     crop: initCrop,
+    rotate: existingCrop?.rotate || 0,
     imgW: 1,
     imgH: 1
   };
@@ -1209,8 +1218,54 @@ async function openCropEditor(filename) {
     if (!cropEditor) return;
     cropEditor.imgW = img.naturalWidth || 1;
     cropEditor.imgH = img.naturalHeight || 1;
+    layoutCropStage();
     renderCropEditor();
   });
+}
+
+function cropEditorViewDims() {
+  if (!cropEditor) return { w: 1, h: 1 };
+  const swap = (cropEditor.rotate || 0) % 180 === 90;
+  return swap
+    ? { w: cropEditor.imgH, h: cropEditor.imgW }
+    : { w: cropEditor.imgW, h: cropEditor.imgH };
+}
+
+// Size the stage to the rotated image and rotate the preview image inside it.
+// The crop box is positioned in % of the stage, so its coordinates always match
+// the rotated image the server will generate.
+function layoutCropStage() {
+  if (!cropEditor) return;
+  const img = $('#crop-img');
+  const stage = $('#crop-stage');
+  const wrap = $('#crop-stage-wrap');
+  if (!img || !stage || !wrap) return;
+  const rot = ((cropEditor.rotate || 0) + 360) % 360;
+  const swap = rot % 180 === 90;
+  const view = cropEditorViewDims();
+  const availW = Math.max(120, (wrap.clientWidth || 620) - 20);
+  const availH = Math.max(120, Math.min(window.innerHeight * 0.6, 620));
+  const scale = Math.min(availW / view.w, availH / view.h, 1);
+  const dispW = Math.max(1, Math.round(view.w * scale));
+  const dispH = Math.max(1, Math.round(view.h * scale));
+  stage.style.width = `${dispW}px`;
+  stage.style.height = `${dispH}px`;
+  img.style.position = 'absolute';
+  img.style.left = '50%';
+  img.style.top = '50%';
+  img.style.width = `${swap ? dispH : dispW}px`;
+  img.style.height = `${swap ? dispW : dispH}px`;
+  img.style.maxWidth = 'none';
+  img.style.maxHeight = 'none';
+  img.style.transformOrigin = 'center center';
+  img.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+}
+
+function rotateCropEditor(delta) {
+  if (!cropEditor) return;
+  cropEditor.rotate = (((cropEditor.rotate || 0) + delta) % 360 + 360) % 360;
+  layoutCropStage();
+  renderCropEditor();
 }
 
 function renderCropEditor() {
@@ -1232,10 +1287,16 @@ function renderCropEditor() {
     const input = $(selector);
     if (document.activeElement !== input) input.value = value.toFixed(1);
   }
-  const outW = Math.max(1, Math.round(c.w * cropEditor.imgW));
-  const outH = Math.max(1, Math.round(c.h * cropEditor.imgH));
+  const view = cropEditorViewDims();
+  const outW = Math.max(1, Math.round(c.w * view.w));
+  const outH = Math.max(1, Math.round(c.h * view.h));
+  const rot = ((cropEditor.rotate || 0) + 360) % 360;
   $('#crop-info').textContent =
-    `${cropEditor.filename} · original ${cropEditor.imgW}×${cropEditor.imgH}px → crop ${outW}×${outH}px`;
+    `${cropEditor.filename} · original ${view.w}×${view.h}px` +
+    (rot ? ` (rotated ${rot}°)` : '') +
+    ` → crop ${outW}×${outH}px`;
+  const rotateInfo = $('#crop-rotate-info');
+  if (rotateInfo) rotateInfo.textContent = `${rot}°`;
 }
 
 function syncCropFromInputs() {
@@ -1308,19 +1369,20 @@ function closeCropEditor() {
 async function applyCropEditor() {
   if (!cropEditor) return;
   const c = cropEditor.crop;
-  const isFull = c.x <= 0.0005 && c.y <= 0.0005 && c.w >= 0.999 && c.h >= 0.999;
+  const rot = ((cropEditor.rotate || 0) + 360) % 360;
+  const isFull = !rot && c.x <= 0.0005 && c.y <= 0.0005 && c.w >= 0.999 && c.h >= 0.999;
   if (isFull) {
     if (cropEditor.existing) await removeCropEditor();
     else closeCropEditor();
     return;
   }
   setBusy(true);
-  status('Cropping image…');
+  status('Applying crop…');
   try {
     const r = await api('/admin-api/crop-image', {
       projectId: cropEditor.projectId,
       filename: cropEditor.filename,
-      crop: c
+      crop: rot ? { ...c, rotate: rot } : c
     });
     closeCropEditor();
     await loadState();
@@ -1846,6 +1908,11 @@ $('#crop-close').addEventListener('click', closeCropEditor);
 $('#crop-cancel').addEventListener('click', closeCropEditor);
 $('#crop-apply').addEventListener('click', applyCropEditor);
 $('#crop-remove').addEventListener('click', removeCropEditor);
+$('#crop-rotate-left').addEventListener('click', () => rotateCropEditor(-90));
+$('#crop-rotate-right').addEventListener('click', () => rotateCropEditor(90));
+window.addEventListener('resize', () => {
+  if (cropEditor && !$('#crop-modal').classList.contains('hidden')) layoutCropStage();
+});
 for (const selector of ['#crop-left', '#crop-right', '#crop-top', '#crop-bottom']) {
   $(selector).addEventListener('change', syncCropFromInputs);
 }

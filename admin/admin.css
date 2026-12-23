@@ -702,6 +702,26 @@ ul { list-style: none; margin: 0; padding: 0; }
 .crop-handle[data-handle="s"] { bottom: -6px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
 .crop-handle[data-handle="sw"] { bottom: -6px; left: -6px; cursor: nesw-resize; }
 .crop-handle[data-handle="w"] { top: 50%; left: -6px; transform: translateY(-50%); cursor: ew-resize; }
+.crop-rotate {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.crop-rotate-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-right: 0.2rem;
+}
+.crop-rotate-value {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
 .crop-fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

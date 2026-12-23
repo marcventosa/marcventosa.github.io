@@ -398,9 +398,24 @@
     justify-content: center !important;
   }
 
+  /* Misc collage fits exactly one visible viewport on mobile (no long scroll). */
   #misc-section {
-    padding-top: calc(3.8rem + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)) !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: calc(3.8rem + env(safe-area-inset-top, 0px)) 0
+      calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #misc-section .misc-mini-gallery {
+    width: calc(min(34vw, 140px) * var(--card-scale, 1));
+    min-width: 96px;
   }
 
   .project-gallery {

@@ -18,6 +18,7 @@ export const CROPS_PATH = path.join(ROOT, 'image-crops.json');
 export const PUBLIC_CROPS_PATH = path.join(ROOT, 'public', 'image-crops.json');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const OPTIMIZE_SCRIPT = path.join(ROOT, 'scripts', 'optimize-images.mjs');
+const GIF_CROP_SCRIPT = path.join(__dirname, 'crop-gif.py');
 const SUPPORTED_RE = /\.(png|jpe?g|webp|gif)$/i;
 
 async function readJson(file, fallback) {
@@ -58,72 +59,101 @@ export function normalizeCrop(crop) {
   const y = clamp(num(crop?.y, 0), 0, 0.98);
   const w = clamp(num(crop?.w, 1), 0.02, 1 - x);
   const h = clamp(num(crop?.h, 1), 0.02, 1 - y);
-  return { x, y, w, h };
+  const rawRotate = ((Math.round(num(crop?.rotate, 0) / 90) * 90) % 360 + 360) % 360;
+  return rawRotate ? { x, y, w, h, rotate: rawRotate } : { x, y, w, h };
+}
+
+function runGifRotateCrop(src, dest, crop, rotate) {
+  const args = [
+    GIF_CROP_SCRIPT,
+    src,
+    dest,
+    String(crop.x),
+    String(crop.y),
+    String(crop.w),
+    String(crop.h),
+    String(rotate)
+  ];
+  const python = process.env.PYTHON || 'python';
+  const res = spawnSync(python, args, { cwd: ROOT, encoding: 'utf8' });
+  if (res.error) throw res.error;
+  if (res.status !== 0) {
+    throw new Error('GIF rotation failed: ' + String(res.stderr || res.stdout || '').trim());
+  }
 }
 
 export async function generateCrop(sourceRel, outputRel, crop) {
   const src = path.resolve(ROOT, sourceRel);
   const dest = path.resolve(ROOT, outputRel);
+  const c = normalizeCrop(crop);
+  const rotate = c.rotate || 0;
+  const ext = path.extname(dest).toLowerCase();
+  const tmp = path.join(path.dirname(dest), `.${path.basename(dest, ext)}.${process.pid}.tmp${ext}`);
+
+  // Animated GIFs: read every frame so the crop keeps the animation. Sharp
+  // cannot rotate multi-page images by 90°, so rotated GIFs go through Pillow.
+  if (ext === '.gif') {
+    await fs.mkdir(path.dirname(dest), { recursive: true });
+    try {
+      if (rotate) {
+        runGifRotateCrop(src, tmp, c, rotate);
+      } else {
+        const animated = await sharp(src, { animated: true }).metadata();
+        if (!animated.width || !animated.pageHeight) throw new Error('Invalid GIF dimensions');
+        const frameW = animated.width;
+        const frameH = animated.pageHeight;
+        const gLeft = Math.round(c.x * frameW);
+        const gTop = Math.round(c.y * frameH);
+        const gWidth = Math.max(1, Math.min(frameW - gLeft, Math.round(c.w * frameW)));
+        const gHeight = Math.max(1, Math.min(frameH - gTop, Math.round(c.h * frameH)));
+        await sharp(src, { animated: true })
+          .extract({ left: gLeft, top: gTop, width: gWidth, height: gHeight })
+          .gif()
+          .toFile(tmp);
+      }
+      await fs.rename(tmp, dest).catch(async () => {
+        await fs.unlink(dest).catch(() => {});
+        await fs.rename(tmp, dest);
+      });
+    } finally {
+      await fs.unlink(tmp).catch(() => {});
+    }
+    const outMeta = await sharp(dest, { animated: true }).metadata();
+    return { width: outMeta.width, height: outMeta.pageHeight || outMeta.height };
+  }
+
   const meta = await sharp(src).metadata();
   if (!meta.width || !meta.height) throw new Error('Invalid image dimensions');
 
   let W = meta.width;
   let H = meta.height;
-  let pipeline;
+  let buffer = null;
   if (meta.orientation && meta.orientation > 1) {
-    const rotated = await sharp(src).rotate().toBuffer({ resolveWithObject: true });
-    pipeline = sharp(rotated.data);
+    const auto = await sharp(src).rotate().toBuffer({ resolveWithObject: true });
+    buffer = auto.data;
+    W = auto.info.width;
+    H = auto.info.height;
+  }
+  if (rotate) {
+    const base = buffer ? sharp(buffer) : sharp(src);
+    const rotated = await base.rotate(rotate).toBuffer({ resolveWithObject: true });
+    buffer = rotated.data;
     W = rotated.info.width;
     H = rotated.info.height;
-  } else {
-    pipeline = sharp(src);
   }
 
-  const c = normalizeCrop(crop);
   const left = Math.round(c.x * W);
   const top = Math.round(c.y * H);
   const width = Math.max(1, Math.min(W - left, Math.round(c.w * W)));
   const height = Math.max(1, Math.min(H - top, Math.round(c.h * H)));
-  const ext = path.extname(dest).toLowerCase();
-
-  // Animated GIFs: read every frame so the crop keeps the animation. Sharp
-  // applies extract() to each page when the input is loaded with animated:true.
-  if (ext === '.gif') {
-    const animated = await sharp(src, { animated: true }).metadata();
-    if (!animated.width || !animated.pageHeight) throw new Error('Invalid GIF dimensions');
-    // Recalculate against the per-frame size (animated metadata height includes
-    // every stacked page; the default metadata used above is the first frame).
-    const frameW = animated.width;
-    const frameH = animated.pageHeight;
-    const gLeft = Math.round(c.x * frameW);
-    const gTop = Math.round(c.y * frameH);
-    const gWidth = Math.max(1, Math.min(frameW - gLeft, Math.round(c.w * frameW)));
-    const gHeight = Math.max(1, Math.min(frameH - gTop, Math.round(c.h * frameH)));
-    await fs.mkdir(path.dirname(dest), { recursive: true });
-    const tmpGif = path.join(path.dirname(dest), `.${path.basename(dest, ext)}.${process.pid}.tmp${ext}`);
-    try {
-      await sharp(src, { animated: true })
-        .extract({ left: gLeft, top: gTop, width: gWidth, height: gHeight })
-        .gif()
-        .toFile(tmpGif);
-      await fs.rename(tmpGif, dest).catch(async () => {
-        await fs.unlink(dest).catch(() => {});
-        await fs.rename(tmpGif, dest);
-      });
-    } finally {
-      await fs.unlink(tmpGif).catch(() => {});
-    }
-    return { width: gWidth, height: gHeight };
-  }
 
   await fs.mkdir(path.dirname(dest), { recursive: true });
-  let out = pipeline.extract({ left, top, width, height });
+  let out = (buffer ? sharp(buffer) : sharp(src)).extract({ left, top, width, height });
   if (ext === '.png') out = out.png();
   else if (ext === '.jpg' || ext === '.jpeg') out = out.jpeg({ quality: 90 });
   else if (ext === '.webp') out = out.webp({ quality: 88 });
   else throw new Error('Unsupported crop format: ' + ext);
 
-  const tmp = path.join(path.dirname(dest), `.${path.basename(dest, ext)}.${process.pid}.tmp${ext}`);
   try {
     await out.toFile(tmp);
     await fs.rename(tmp, dest).catch(async () => {

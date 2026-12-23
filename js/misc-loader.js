@@ -23,7 +23,9 @@ const MAX_VERTICAL_DRIFT = 20;
 const MISC_SIZES = '(max-width: 600px) 50vw, 300px';
 
 function baseCardWidth(viewportWidth) {
-  if (viewportWidth <= 600) return { base: viewportWidth * 0.42, minWidth: 120 };
+  if (viewportWidth <= 768) {
+    return { base: Math.min(viewportWidth * 0.34, 140), minWidth: 96 };
+  }
   if (viewportWidth <= 900) return { base: Math.min(viewportWidth * 0.36, 240), minWidth: 150 };
   return { base: Math.min(viewportWidth * 0.24, 280), minWidth: 180 };
 }
@@ -80,12 +82,13 @@ async function loadMiscImages() {
       section.appendChild(mobileHeading);
 
       const viewportWidth = window.innerWidth;
-      const isSmallMobile = viewportWidth <= 600;
+      const isMobileLayout = viewportWidth <= 768;
 
       // Cards behave like magnets: overlap is capped at ~35% max so each card
-      // stays at least ~65% visible, even while floating.
-      const minScale = isSmallMobile ? 0.55 : 0.7;
-      const maxScale = isSmallMobile ? 1.0 : 1.2;
+      // stays at least ~65% visible, even while floating. On mobile the whole
+      // collage has to fit one viewport, so cards are compact.
+      const minScale = isMobileLayout ? 0.6 : 0.7;
+      const maxScale = isMobileLayout ? 1.0 : 1.2;
 
       const styles = getComputedStyle(section);
       const padTop = parseFloat(styles.paddingTop) || 0;
