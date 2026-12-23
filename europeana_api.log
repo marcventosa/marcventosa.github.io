@@ -1,0 +1,697 @@
+2026-11-11 11:00:22,204 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-11-11 11:00:22,205 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-11-11 11:00:22,205 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-11-11 11:00:22,205 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-11-11 11:00:22,206 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-11-11 11:00:22,206 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-11-11 11:00:22,207 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-11-11 11:00:22,207 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-11-11 11:00:22,275 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-11-11 11:00:22,359 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-11-11 11:00:22,461 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-11-11 11:00:22,464 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE77F0>
+2026-11-11 11:00:22,466 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-11-11 11:00:22,466 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-11-11 11:00:22,479 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:22,487 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE78B0>
+2026-11-11 11:00:22,487 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-11-11 11:00:22,488 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-11-11 11:00:22,488 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:22,512 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7700>
+2026-11-11 11:00:22,512 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:00:22,513 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:00:22,513 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:00:22,514 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:22,522 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7250>
+2026-11-11 11:00:22,523 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:00:22,523 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:00:22,523 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:00:22,531 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:24,865 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7A60>
+2026-11-11 11:00:24,866 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:00:24,866 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:00:24,866 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:00:24,867 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:24,868 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7880>
+2026-11-11 11:00:24,869 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:00:24,869 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:00:24,869 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:00:24,873 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:29,082 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE4D00>
+2026-11-11 11:00:29,083 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:00:29,083 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:00:29,083 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:00:29,084 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:29,086 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE76D0>
+2026-11-11 11:00:29,086 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:00:29,087 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:00:29,087 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:00:29,093 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:33,839 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7A90>
+2026-11-11 11:00:33,840 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:00:33,840 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:00:33,840 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:00:33,841 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:33,842 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7850>
+2026-11-11 11:00:33,842 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:00:33,843 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:00:33,843 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:00:33,844 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:34,385 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7250>
+2026-11-11 11:00:34,386 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:00:34,386 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:00:34,386 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:00:34,387 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:00:34,389 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE6DD0>
+2026-11-11 11:00:34,390 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:00:34,390 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:00:34,390 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:00:34,391 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:10:14,913 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7910>
+2026-11-11 11:10:14,913 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-11 11:10:14,913 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-11 11:10:14,913 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-11 11:10:14,915 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-11 11:10:14,933 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE4C40>
+2026-11-11 11:10:14,934 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-11 11:10:14,934 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-11 11:10:14,935 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-11 11:10:14,936 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-12 02:19:35,437 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7580>
+2026-11-12 02:19:35,444 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-12 02:19:35,445 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-12 02:19:35,446 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-12 02:19:35,450 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-12 02:19:35,463 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000015B37CE7AC0>
+2026-11-12 02:19:35,463 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-12 02:19:35,464 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-12 02:19:35,464 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-12 02:19:35,470 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:00,535 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-11-26 10:08:00,535 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-11-26 10:08:00,536 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-11-26 10:08:00,536 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-11-26 10:08:00,537 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-11-26 10:08:00,537 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-11-26 10:08:00,537 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-11-26 10:08:00,537 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-11-26 10:08:00,581 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-11-26 10:08:00,671 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-11-26 10:08:00,723 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-11-26 10:08:00,725 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA317820>
+2026-11-26 10:08:00,725 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-11-26 10:08:00,726 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-11-26 10:08:00,727 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:00,733 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA3178E0>
+2026-11-26 10:08:00,734 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-11-26 10:08:00,734 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-11-26 10:08:00,735 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:01,090 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA317730>
+2026-11-26 10:08:01,090 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 10:08:01,091 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 10:08:01,092 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 10:08:01,093 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:01,094 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA317280>
+2026-11-26 10:08:01,095 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 10:08:01,095 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 10:08:01,096 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 10:08:01,097 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:05,167 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA314BE0>
+2026-11-26 10:08:05,168 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 10:08:05,168 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 10:08:05,169 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 10:08:05,170 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:05,171 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA316E30>
+2026-11-26 10:08:05,172 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 10:08:05,172 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 10:08:05,172 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 10:08:05,174 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:10,314 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA317AC0>
+2026-11-26 10:08:10,315 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 10:08:10,316 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 10:08:10,316 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 10:08:10,316 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:10,317 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA317700>
+2026-11-26 10:08:10,318 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 10:08:10,318 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 10:08:10,318 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 10:08:10,319 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:17,216 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA316E00>
+2026-11-26 10:08:17,216 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 10:08:17,217 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 10:08:17,217 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 10:08:17,217 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 10:08:17,218 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000262CA3179A0>
+2026-11-26 10:08:17,220 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 10:08:17,220 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 10:08:17,220 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 10:08:17,222 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:51,355 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-11-26 16:37:51,355 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-11-26 16:37:51,355 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-11-26 16:37:51,356 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-11-26 16:37:51,356 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-11-26 16:37:51,356 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-11-26 16:37:51,357 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-11-26 16:37:51,357 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-11-26 16:37:51,383 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-11-26 16:37:51,439 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-11-26 16:37:51,458 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-11-26 16:37:51,461 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183790>
+2026-11-26 16:37:51,461 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-11-26 16:37:51,461 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-11-26 16:37:51,462 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:51,468 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183850>
+2026-11-26 16:37:51,469 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-11-26 16:37:51,469 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-11-26 16:37:51,470 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:51,486 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD81836A0>
+2026-11-26 16:37:51,486 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 16:37:51,487 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 16:37:51,487 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 16:37:51,488 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:51,489 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD81831F0>
+2026-11-26 16:37:51,490 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 16:37:51,490 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 16:37:51,490 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 16:37:51,492 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:52,726 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183A00>
+2026-11-26 16:37:52,727 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 16:37:52,727 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 16:37:52,727 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 16:37:52,728 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:52,731 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183820>
+2026-11-26 16:37:52,731 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 16:37:52,732 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 16:37:52,733 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 16:37:52,736 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:52,914 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183970>
+2026-11-26 16:37:52,914 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 16:37:52,915 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 16:37:52,915 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 16:37:52,918 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:37:52,923 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183700>
+2026-11-26 16:37:52,923 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 16:37:52,924 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 16:37:52,924 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 16:37:52,925 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:38:00,803 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD8183220>
+2026-11-26 16:38:00,804 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 16:38:00,804 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 16:38:00,804 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 16:38:00,805 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 16:38:00,806 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CAD81837C0>
+2026-11-26 16:38:00,809 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 16:38:00,810 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 16:38:00,810 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 16:38:00,829 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 18:03:32,381 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-11-26 18:03:32,381 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-11-26 18:03:32,382 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-11-26 18:03:32,382 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-11-26 18:03:32,384 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-11-26 18:03:32,384 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-11-26 18:03:32,384 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-11-26 18:03:32,384 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-11-26 18:03:32,421 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-11-26 18:03:32,495 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-11-26 18:03:32,518 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-11-26 18:03:32,520 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000293AD5678B0>
+2026-11-26 18:03:32,521 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-11-26 18:03:32,521 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-11-26 18:03:32,525 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 18:03:32,534 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000293AD567970>
+2026-11-26 18:03:32,535 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-11-26 18:03:32,536 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-11-26 18:03:32,537 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 18:03:32,549 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000293AD5677C0>
+2026-11-26 18:03:32,550 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 18:03:32,550 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 18:03:32,550 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 18:03:32,552 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 18:03:32,556 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x00000293AD567310>
+2026-11-26 18:03:32,557 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 18:03:32,557 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 18:03:32,557 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 18:03:32,560 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:30,625 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-11-26 21:27:30,625 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-11-26 21:27:30,625 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-11-26 21:27:30,627 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-11-26 21:27:30,627 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-11-26 21:27:30,627 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-11-26 21:27:30,627 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-11-26 21:27:30,627 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-11-26 21:27:30,664 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-11-26 21:27:30,735 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-11-26 21:27:30,753 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-11-26 21:27:30,755 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A323760>
+2026-11-26 21:27:30,758 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-11-26 21:27:30,758 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-11-26 21:27:30,758 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:30,772 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A323820>
+2026-11-26 21:27:30,773 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-11-26 21:27:30,773 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-11-26 21:27:30,776 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:30,789 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A323670>
+2026-11-26 21:27:30,790 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 21:27:30,790 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 21:27:30,790 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 21:27:30,792 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:30,793 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A3231C0>
+2026-11-26 21:27:30,793 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 21:27:30,797 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 21:27:30,797 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 21:27:30,805 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:31,337 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A3239D0>
+2026-11-26 21:27:31,337 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 21:27:31,338 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 21:27:31,338 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 21:27:31,339 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:31,342 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A3237F0>
+2026-11-26 21:27:31,343 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 21:27:31,346 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 21:27:31,346 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 21:27:31,347 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:33,305 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A323940>
+2026-11-26 21:27:33,305 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 21:27:33,306 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 21:27:33,306 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 21:27:33,306 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:33,307 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A3236D0>
+2026-11-26 21:27:33,308 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 21:27:33,308 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 21:27:33,309 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 21:27:33,309 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:38,633 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A320C70>
+2026-11-26 21:27:38,635 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-11-26 21:27:38,635 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-11-26 21:27:38,635 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-11-26 21:27:38,638 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-11-26 21:27:38,641 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x0000029B8A3237C0>
+2026-11-26 21:27:38,642 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-11-26 21:27:38,642 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-11-26 21:27:38,642 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-11-26 21:27:38,647 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:14,261 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-12-11 20:44:14,262 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-12-11 20:44:14,262 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-12-11 20:44:14,262 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-12-11 20:44:14,262 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-12-11 20:44:14,268 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-12-11 20:44:14,269 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-12-11 20:44:14,269 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-12-11 20:44:14,319 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-12-11 20:44:14,436 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-12-11 20:44:14,456 - root - WARNING - Failed to validate request: 31 validation errors for ClientRequest
+PingRequest.method
+  Input should be 'ping' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.method
+  Input should be 'initialize' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.params.protocolVersion
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.capabilities
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.clientInfo
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.method
+  Input should be 'completion/complete' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CompleteRequest.params.ref
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.params.argument
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SetLevelRequest.method
+  Input should be 'logging/setLevel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SetLevelRequest.params.level
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetPromptRequest.method
+  Input should be 'prompts/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetPromptRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListPromptsRequest.method
+  Input should be 'prompts/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourcesRequest.method
+  Input should be 'resources/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourceTemplatesRequest.method
+  Input should be 'resources/templates/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.method
+  Input should be 'resources/read' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SubscribeRequest.method
+  Input should be 'resources/subscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+UnsubscribeRequest.method
+  Input should be 'resources/unsubscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+UnsubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CallToolRequest.method
+  Input should be 'tools/call' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CallToolRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListToolsRequest.method
+  Input should be 'tools/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.method
+  Input should be 'tasks/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetTaskPayloadRequest.method
+  Input should be 'tasks/result' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskPayloadRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListTasksRequest.method
+  Input should be 'tasks/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.method
+  Input should be 'tasks/cancel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+2026-12-11 20:44:14,457 - root - DEBUG - Message that failed validation: method='server/discover' params={'_meta': {'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': {'name': 'opencode', 'version': '2.4.5'}, 'io.modelcontextprotocol/clientCapabilities': {'elicitation': {'form': {}, 'url': {}}, 'roots': {}, 'extensions': {'io.modelcontextprotocol/events': {}}}}} jsonrpc='2.0' id='server-discover-probe-1'
+2026-12-11 20:44:14,473 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-12-11 20:44:14,475 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE27037C0>
+2026-12-11 20:44:14,479 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-12-11 20:44:14,479 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-12-11 20:44:14,480 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:14,494 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE2703880>
+2026-12-11 20:44:14,495 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-12-11 20:44:14,495 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-12-11 20:44:14,496 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:14,526 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE27036D0>
+2026-12-11 20:44:14,527 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 20:44:14,527 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 20:44:14,527 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 20:44:14,528 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:14,529 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE27036A0>
+2026-12-11 20:44:14,544 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 20:44:14,544 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 20:44:14,545 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 20:44:14,560 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:16,872 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE2703A30>
+2026-12-11 20:44:16,873 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 20:44:16,873 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 20:44:16,874 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 20:44:16,874 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:16,876 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE2703820>
+2026-12-11 20:44:16,879 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 20:44:16,879 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 20:44:16,879 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 20:44:16,881 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:21,139 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE2700EB0>
+2026-12-11 20:44:21,140 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 20:44:21,140 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 20:44:21,140 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 20:44:21,142 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 20:44:21,143 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001CCE27036A0>
+2026-12-11 20:44:21,143 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 20:44:21,143 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 20:44:21,144 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 20:44:21,145 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:41,662 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-12-11 22:31:41,663 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-12-11 22:31:41,663 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-12-11 22:31:41,663 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-12-11 22:31:41,665 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-12-11 22:31:41,665 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-12-11 22:31:41,666 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-12-11 22:31:41,666 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-12-11 22:31:41,688 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-12-11 22:31:41,722 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-12-11 22:31:41,732 - root - WARNING - Failed to validate request: 31 validation errors for ClientRequest
+PingRequest.method
+  Input should be 'ping' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.method
+  Input should be 'initialize' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.params.protocolVersion
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.capabilities
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.clientInfo
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.method
+  Input should be 'completion/complete' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CompleteRequest.params.ref
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.params.argument
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SetLevelRequest.method
+  Input should be 'logging/setLevel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SetLevelRequest.params.level
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetPromptRequest.method
+  Input should be 'prompts/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetPromptRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListPromptsRequest.method
+  Input should be 'prompts/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourcesRequest.method
+  Input should be 'resources/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourceTemplatesRequest.method
+  Input should be 'resources/templates/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.method
+  Input should be 'resources/read' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SubscribeRequest.method
+  Input should be 'resources/subscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+UnsubscribeRequest.method
+  Input should be 'resources/unsubscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+UnsubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CallToolRequest.method
+  Input should be 'tools/call' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CallToolRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListToolsRequest.method
+  Input should be 'tools/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.method
+  Input should be 'tasks/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetTaskPayloadRequest.method
+  Input should be 'tasks/result' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskPayloadRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListTasksRequest.method
+  Input should be 'tasks/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.method
+  Input should be 'tasks/cancel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+2026-12-11 22:31:41,733 - root - DEBUG - Message that failed validation: method='server/discover' params={'_meta': {'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': {'name': 'opencode', 'version': '2.4.5'}, 'io.modelcontextprotocol/clientCapabilities': {'elicitation': {'form': {}, 'url': {}}, 'roots': {}, 'extensions': {'io.modelcontextprotocol/events': {}}}}} jsonrpc='2.0' id='server-discover-probe-1'
+2026-12-11 22:31:41,739 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-12-11 22:31:41,740 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB527850>
+2026-12-11 22:31:41,742 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-12-11 22:31:41,742 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-12-11 22:31:41,743 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:41,749 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB527910>
+2026-12-11 22:31:41,750 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-12-11 22:31:41,750 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-12-11 22:31:41,751 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:41,764 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB527760>
+2026-12-11 22:31:41,765 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 22:31:41,765 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 22:31:41,765 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 22:31:41,766 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:41,767 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB5272B0>
+2026-12-11 22:31:41,767 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 22:31:41,767 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 22:31:41,767 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 22:31:41,770 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:42,510 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB527AC0>
+2026-12-11 22:31:42,511 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 22:31:42,511 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 22:31:42,511 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 22:31:42,512 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:42,513 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB5278B0>
+2026-12-11 22:31:42,513 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 22:31:42,514 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 22:31:42,514 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 22:31:42,515 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:47,291 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB524F40>
+2026-12-11 22:31:47,293 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourcesRequest
+2026-12-11 22:31:47,293 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourcesRequest
+2026-12-11 22:31:47,293 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing resources
+2026-12-11 22:31:47,294 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-11 22:31:47,295 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001F3CB5272B0>
+2026-12-11 22:31:47,296 - mcp.server.lowlevel.server - INFO - Processing request of type ListResourceTemplatesRequest
+2026-12-11 22:31:47,296 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListResourceTemplatesRequest
+2026-12-11 22:31:47,296 - mcp.server.fastmcp.resources.resource_manager - DEBUG - Listing templates
+2026-12-11 22:31:47,297 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-12 23:12:02,859 - mcp.server.lowlevel.server - DEBUG - Initializing server 'europeana-media-documenting'
+2026-12-12 23:12:02,860 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListToolsRequest
+2026-12-12 23:12:02,860 - mcp.server.lowlevel.server - DEBUG - Registering handler for CallToolRequest
+2026-12-12 23:12:02,860 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourcesRequest
+2026-12-12 23:12:02,861 - mcp.server.lowlevel.server - DEBUG - Registering handler for ReadResourceRequest
+2026-12-12 23:12:02,861 - mcp.server.lowlevel.server - DEBUG - Registering handler for PromptListRequest
+2026-12-12 23:12:02,861 - mcp.server.lowlevel.server - DEBUG - Registering handler for GetPromptRequest
+2026-12-12 23:12:02,862 - mcp.server.lowlevel.server - DEBUG - Registering handler for ListResourceTemplatesRequest
+2026-12-12 23:12:02,898 - __main__ - INFO - Starting Europeana Media Documenting Server
+2026-12-12 23:12:03,087 - asyncio - DEBUG - Using proactor: IocpProactor
+2026-12-12 23:12:03,118 - root - WARNING - Failed to validate request: 31 validation errors for ClientRequest
+PingRequest.method
+  Input should be 'ping' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.method
+  Input should be 'initialize' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+InitializeRequest.params.protocolVersion
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.capabilities
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+InitializeRequest.params.clientInfo
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.method
+  Input should be 'completion/complete' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CompleteRequest.params.ref
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CompleteRequest.params.argument
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SetLevelRequest.method
+  Input should be 'logging/setLevel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SetLevelRequest.params.level
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetPromptRequest.method
+  Input should be 'prompts/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetPromptRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListPromptsRequest.method
+  Input should be 'prompts/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourcesRequest.method
+  Input should be 'resources/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ListResourceTemplatesRequest.method
+  Input should be 'resources/templates/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.method
+  Input should be 'resources/read' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+ReadResourceRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+SubscribeRequest.method
+  Input should be 'resources/subscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+SubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+UnsubscribeRequest.method
+  Input should be 'resources/unsubscribe' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+UnsubscribeRequest.params.uri
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+CallToolRequest.method
+  Input should be 'tools/call' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CallToolRequest.params.name
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListToolsRequest.method
+  Input should be 'tools/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.method
+  Input should be 'tasks/get' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+GetTaskPayloadRequest.method
+  Input should be 'tasks/result' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+GetTaskPayloadRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+ListTasksRequest.method
+  Input should be 'tasks/list' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.method
+  Input should be 'tasks/cancel' [type=literal_error, input_value='server/discover', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.13/v/literal_error
+CancelTaskRequest.params.taskId
+  Field required [type=missing, input_value={'_meta': {'io.modelconte...protocol/events': {}}}}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.13/v/missing
+2026-12-12 23:12:03,119 - root - DEBUG - Message that failed validation: method='server/discover' params={'_meta': {'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': {'name': 'opencode', 'version': '2.5.1'}, 'io.modelcontextprotocol/clientCapabilities': {'elicitation': {'form': {}, 'url': {}}, 'roots': {}, 'extensions': {'io.modelcontextprotocol/events': {}}}}} jsonrpc='2.0' id='server-discover-probe-1'
+2026-12-12 23:12:03,152 - mcp.server.lowlevel.server - DEBUG - Received message: root=InitializedNotification(method='notifications/initialized', params=None, jsonrpc='2.0')
+2026-12-12 23:12:03,154 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001BFB22F7820>
+2026-12-12 23:12:03,154 - mcp.server.lowlevel.server - INFO - Processing request of type ListToolsRequest
+2026-12-12 23:12:03,154 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListToolsRequest
+2026-12-12 23:12:03,155 - mcp.server.lowlevel.server - DEBUG - Response sent
+2026-12-12 23:12:03,164 - mcp.server.lowlevel.server - DEBUG - Received message: <mcp.shared.session.RequestResponder object at 0x000001BFB22F78E0>
+2026-12-12 23:12:03,164 - mcp.server.lowlevel.server - INFO - Processing request of type ListPromptsRequest
+2026-12-12 23:12:03,165 - mcp.server.lowlevel.server - DEBUG - Dispatching request of type ListPromptsRequest
+2026-12-12 23:12:03,165 - mcp.server.lowlevel.server - DEBUG - Response sent

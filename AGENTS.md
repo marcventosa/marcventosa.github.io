@@ -1,0 +1,472 @@
+# AGENTS.md — guia del projecte
+
+Portfoli personal de **Marc Ventosa San Martino** (arquitectura i enginyeria).
+Web estàtica, bilingüe CA/EN, sense framework: HTML + CSS + JS vanilla amb Vite
+només com a servidor de desenvolupament i eina de build. Aquest document és per
+al següent agent: descriu com està muntat el lloc, on viu cada cosa i quines
+pedres hi ha al camí.
+
+> Documentació existent: `NEXT-STEPS.md` conté el pla SEO. **No executar res
+> d'aquell document fins que l'autor doni l'ordre expressa d'indexar la web**
+> (la web és WIP i vol quedar fora dels buscadors).
+
+> Les regles globals (`C:\Users\marcv\AGENTS.md`: seguretat, estil, testing,
+> ús dels MCP, etc.) **segueixen aplicant**. Aquest fitxer només afegeix el
+> context específic d'aquest projecte; no les substitueix.
+
+---
+
+## 1. Mapa ràpid
+
+```
+index.html                  Punt d'entrada únic (landing + perfil + contenidors buits)
+css/                        Estils (vegeu §8)
+js/                         Lògica del lloc (vanilla ES modules)
+admin/                      Editor local (només dev, via plugin de Vite)
+scripts/                    translate / optimize-images / admin-plugin / migrate
+images/<projecte>/          Originals + variants WebP + text.txt/text.en.txt
+fonts/                      Monument Grotesk, BDO Grotesk, Ronzino
+public/                     Còpia dels JSON/TXT d'execució (Vite la serveix primer!)
+dist/                       Build antic versionat; NO és la font de producció
+projects.json               Definició de projectes i galeries
+misc.json                   Col·lagen d'imatges lliures ("misc")
+profile.json / .en.json     Trajectòria + registres del perfil
+profile.txt / .en.txt       Bio del perfil
+education.txt / .en.txt     Formació
+strings.json / .en.json     Microtextos de la UI (data-i18n)
+glossary.json               Termes CA→EN forçats + noms protegits
+images-manifest.json        Metadades + variants WebP (generat)
+.translate-cache.json       Memòria cau de traducció (versionada al repo)
+```
+
+---
+
+## 2. Desplegament: què és producció i què no
+
+- **Producció = branca `main`, arrel del repo, via GitHub Pages**
+  (`https://marcventosa.github.io`). El que hi ha a l'arrel és el que es veu.
+  No hi ha GitHub Actions ni cap build al desplegament.
+- `npm run dev` arrenca Vite (port 5173) per desenvolupar.
+- `npm run build` genera `dist/`. `dist/` està versionat però és **antic** i no
+  s'usa per publicar; no l'editis a mà. Si mai es publica des de `dist/`,
+  caldria regenerar-lo i tornar-lo a cometre.
+- **Atenció amb `public/`**: Vite serveix `public/` **abans** que l'arrel del
+  repo. Per tant, en dev el navegador llegeix `public/strings.en.json`, però en
+  producció llegeix `strings.en.json` de l'arrel. Els dos s'han de mantenir
+  idèntics per als JSON/TXT d'execució. Aquesta duplicació ja ha provocat
+  divergències (vegeu §7 i §10). L'admin i `translate.mjs` ja escriuen les dues
+  còpies; si edites a mà, fes-ho també.
+
+Fitxers duplicats a mantenir iguals:
+`projects.json`, `misc.json`, `profile.json`, `profile.en.json`,
+`profile.txt`, `profile.en.txt`, `education.txt`, `education.en.txt`,
+`strings.json`, `strings.en.json` (i `glossary.json`, tot i que public/ és
+només una còpia antiga equivalent).
+
+---
+
+## 3. Flux de càrrega de la pàgina
+
+`index.html`:
+
+1. Carrega els CSS en ordre i `js/main.js` (module).
+2. Script inline: afegeix `overlay-mode` a `<html>`/`<body>` si l'amplada > 768.
+3. Script inline: inicialitza el **slitscan** (`js/cargo-slitscan-enhanced.js`)
+   amb `images/peces2-bp3.png` i exposa `window.slitScan`.
+   (`CargoBackdrop` s'importa però no s'utilitza.)
+4. Contenidors: `#home` (landing), `.main-content` (projectes), `#misc-section`,
+   `#profile`. Els projectes es creen i s'afegeixen dinàmicament.
+5. Carrega `navigation.js`, `project-loader.js`, `misc-loader.js`,
+   `mobile-router.js`, `overlay-router.js` (tots mòduls).
+
+`js/main.js`: **les primeres ~390 línies són codi llegat comentat**. El codi
+actiu comença a `////// PERFIL` i fa: bio, formació, trajectòria/registres,
+alineació de la columna esquerra del perfil i acordions. No editis el bloc
+comentat pensant que s'executa.
+
+`js/navigation.js`: scroll suau + scrollspy llegat. Els enllaços reals usen
+`data-section` (no `href="#..."`), i els routers Capture/Bubble decideixen què
+passa. El handler final de `navigation.js` és un fallback; no hi confiïs com a
+router principal.
+
+`js/gallery.js` **no s'importa enlloc**: és codi llegat. La galeria real viu a
+`project-loader.js`.
+
+---
+
+## 4. Routers (dues experiències segons amplada)
+
+Punt de tall: **768 px** (`window.innerWidth > 768` = escriptori).
+
+### Escriptori — `js/overlay-router.js`
+
+- `OVERLAY_MODE = true`. El body rep `overlay-mode` + `has-overlay`.
+- El slitscan fa de fons; en obrir una secció es desactiva (`setVisibility`).
+- Els clics a `.nav-link[data-section]` s'intercepten en **capture phase**:
+  - `home` o la secció ja oberta → `closeSection()`.
+  - altra secció → `openSection(id)`.
+- Seccions: `profile`, `misc-section`, i els ids de `projects.json`.
+- En canviar d'idioma tanca l'overlay i fa `reloadAllProjects()`.
+
+### Mòbil — `js/mobile-router.js`
+
+- `buildLandingNav()` crea `#landing-nav` dins `#slitscan-overlay` amb el nom
+  (perfil) i els enllaços de projectes/misc.
+- `showOnly(id)` amaga tots els `.project-section`, `#misc-section` i `#profile`
+  i mostra'n un (`mobile-active-project` / `mobile-hidden-project`).
+- El perfil s'obre com a overlay amb `mobile-profile-open` + `profile-fade-in`;
+  tornar a tocar el nom el tanca.
+- IntersectionObserver retorna a la landing quan `#home` torna a estar sencer.
+- En canviar d'idioma elimina les seccions de projecte perquè es reconstruiran.
+
+---
+
+## 5. Projectes (`projects.json` + `js/project-loader.js`)
+
+### Model de `projects.json`
+
+Array d'objectes:
+
+```jsonc
+{
+  "id": "gravetats",              // id del DOM (case-sensitive!)
+  "label": "GRAVETATS",           // text del nav; si falta, id.toUpperCase()
+  "hidden": true,                 // opcional: no surt al nav ni es carrega
+  "mobileLayout": {
+    "textPosition": "below",      // below | over? (es tradueix a classes CSS)
+    "imageAspect": "landscape",   // landscape | portrait
+    "columnCount": 1              // es desa a data-column-count; avui no s'usa al CSS
+  },
+  "layout": { /* layout per defecte de tot el projecte */ },
+  "gallery": [
+    {
+      "src": "images/gravetats/foto.png",   // o [ "a.png", "b.png" ] = dual
+      "alt": "...",
+      "imageHeight": 80,             // vh; pot ser [hA, hB] en duals
+      "bw": true,                    // grayscale
+      "contrast": 118,               // percentatge CSS contrast()
+      "threshold": 40,               // tall dur B/N (0-100)
+      "negative": true,              // inversió + escena negra (desktop)
+      "negativeColor": true,         // conserva color (invert + hue-rotate)
+      "negativeBrightness": 148,     // percentatge de brillantor després d'invertir
+      "negativeMargin": 4,           // vw d'aire negre a l'esquerra de la imatge
+      "text": "text1",               // fragment de text.txt
+      "textSide": "right",           // right | left | center
+      "layout": { "cover": "portrait", "align": "left", "textSide": "right" },
+      "caption": "Peu de foto en català",   // opcional: línia petita sota la imatge
+      "captionEn": "Caption in English"     // opcional; si falta, s'usa el CA
+    }
+  ]
+}
+```
+
+`caption`/`captionEn` són independents de `text`: no creen columna lateral,
+sinó un `<figure>`/`<figcaption>` sota la imatge. En entrades duals hi ha un
+sol peu per al parell (no per imatge). No passen pel traductor automàtic:
+l'EN s'escriu a mà des de l'admin (o es deixa buit per fer fallback al CA).
+
+Nota: hi ha un projecte `ZIG-ZAM` amb `gallery: []` (placeholder) i un
+`abans-del-cim` amb `hidden: true`. Un projecte amb galeria buida pinta una
+secció buida; no és un error.
+
+### Comportament del loader
+
+- `loadProject(id)` crea la secció si no existeix (idempotent) i reinicia la
+  galeria si ja existia. `loadAllProjects()` s'executa a l'escriptori.
+- Navegació: clic a la meitat esquerra = anterior, meitat dreta = següent
+  (amb wrap-around). A mòbil: swipe > 50 px; **primer gest endavant revela el
+  text lateral** (`mobile-text-revealed`) i el següent canvia d'imatge.
+- Text lateral: `gallery-side-copy`, amplada `min(24vw, 300px)`; més de 4
+  paràgrafs o > 2000 caràcters → dues columnes.
+- Imatges: lazy per `data-src`/`data-srcset`; s'activen en entrar a la slide;
+  es precarreguen la següent i l'anterior. Les imatges de negatiu demanen la
+  variant més gran (`140vw`).
+- Descarregar imatge: clic dret desa amb nom `projecte-N` (dual: `-a`/`-b`),
+  no amb el nom real del fitxer.
+- Slides negatives (desktop): el loader clona la imatge, li aplica el filtre
+  complet i la creua amb l'original segons el costat del punter. `css/negative.css`
+  mesura la franja negra a partir de la imatge i pinta el fons. Si toques aquest
+  comportament, revisa `attachGalleryNavigation`, `measureNegativeBackground` i
+  `syncNegativeState`.
+
+### Format de `images/<id>/text.txt`
+
+Els blocs se separen amb `//` i es numeren `text1`, `text2`, … en ordre.
+
+```
+*Títol del projecte*
+Taller / nom propi (no es tradueix)
+Línies de propòsit (sí es tradueixen)
+/
+Cos del text. Pot tenir $paraules en cursiva$ i diversos paràgrafs.
+
+//
+
+*Segon títol*
+...
+```
+
+- `*...*` = títol (no es tradueix).
+- Primera línia del subtítol = nom del taller (no es tradueix).
+- La resta del subtítol i el cos = es tradueixen.
+- `$...$` = `<em>`.
+- Si falta `text.en.txt`, es fa servir `text.txt` (fallback silenciós).
+- `parseTextBlock()` viu a `project-loader.js` i ha de coincidir amb
+  `parseBlock()` de `scripts/admin-plugin.mjs` i amb `translate.mjs`.
+
+---
+
+## 6. Secció misc (`misc.json` + `js/misc-loader.js`)
+
+`misc.json` és un array de grups:
+
+```json
+{
+  "project": "fab-catenari",
+  "caption": "Text en català (NO es tradueix)",
+  "images": [
+    { "src": "images/misc/fab-catenari.jpeg" },
+    { "src": "images/misc/right-stand.jpg", "bw": true },
+    { "src": "images/misc/x.png", "contrast": 120 }
+  ]
+}
+```
+
+- Col·lagen flotant: posicions absolutes aleatòries, overlap màxim ~35 %,
+  animació de flotació contínua, rotació d'imatges cada 2-4 s.
+- Les llegendes (`caption`) són només en català; `misc-loader.js` no té i18n.
+  Si es volen traduir, cal afegir un `misc.en.json` o camps per idioma.
+
+---
+
+## 7. Perfil i i18n
+
+### Perfil
+
+`index.html` conté l'esquelet estàtic (`#profile`) i `js/main.js` l'omple:
+
+| Element | Font CA | Font EN |
+|---|---|---|
+| `#profile-intro` | `profile.txt` | `profile.en.txt` |
+| `#profile-education` | `education.txt` | `education.en.txt` |
+| `#trajectoria-list` | `profile.json` | `profile.en.json` |
+| `#registres-list` | `profile.json` | `profile.en.json` |
+| Capçaleres (`data-i18n`) | `strings.json` | `strings.en.json` |
+
+- `profile.json`: `{ trajectoria: [{ position, year, learnings }], registres: [{ title, description, date, link }] }`.
+- L'acordió (`details.profile-accordion`) és exclusiu: obrir-ne un tanca l'altre
+  (lògica al final de `main.js`).
+- `alignProfileLeftColumn()` col·loca la imatge i alinea "Parlem!" amb
+  "Formació" només a escriptori; a mòbil mana el CSS. Es recalcula en
+  `resize`, `languagechange`, `load` i quan la imatge acaba de carregar.
+
+### Sistema d'idioma (`js/i18n.js`)
+
+- Idioma per defecte: **català** (`ca`). Suportats: `ca`, `en`.
+- Es desa a `localStorage.lang`; es reflecteix a `<html lang>` en arrencar.
+- `data-i18n="clau"` → `applyStrings()` posa `textContent` des de
+  `strings(.en).json` (per això el `\n` de `landing.title` funciona: el CSS de
+  `#title-principal` té `white-space: pre-line`).
+- `#lang-toggle` mostra l'idioma **actual** (`CAT` o `EN`) i alterna.
+- En canviar: `applyStrings()` + esdeveniment `languagechange`; els listeners
+  recarreguen perfil/educació/JSON i reconstrueixen projectes. `misc` no canvia.
+- `loadStrings()` no fusiona claus: si existeix `strings.en.json`, l'usa sencer;
+  si falta una clau, l'element es queda amb el text que ja tenia al DOM.
+- `setLang()` només s'aplica després de carregar; l'HTML inicial ha de portar
+  el text CA.
+
+---
+
+## 8. CSS i fonts
+
+Ordre de càrrega a `index.html` (l'ordre importa):
+
+1. `base.css` — variables (`--accent-color: yellow`), reset, colors.
+2. `typography.css` — `@font-face` i escales tipogràfiques.
+3. `layout.css` — header, perfil, galeria, columnes de text.
+4. `components.css` — botons, acordions, etc.
+5. `effects.css` — efectes i animacions.
+6. `responsive.css` — ajustos per amplada.
+7. `backdrop.css` — slitscan/backdrop.
+8. `misc-section.css` — col·lagen misc.
+9. `mobile.css` — shell mòbil (≤768 px), perfil overlay, landing nav.
+10. `overlay.css` — mode overlay d'escriptori.
+11. `negative.css` — escena negra de les slides `negative` (última a propòsit).
+
+`header-styles.css` existeix però **no està enllaçat** (llegat).
+
+Fonts: Monument Grotesk (principal), BDO Grotesk (variants), Ronzino (serif).
+Els fitxers `fonts/` inclouen duplicats de Monument (`monument-*` i
+`MonumentGrotesk-*`); el CSS en tria uns. No esborrar sense comprovar.
+
+---
+
+## 9. Imatges i rendiment
+
+- `scripts/optimize-images.mjs` recorre `images/`, i per a cada PNG/JPG genera
+  variants WebP `@480w`, `@800w`, `@1200w`, `@1800w` (només amplades ≤ original;
+  qualitat 80) i reescriu `images-manifest.json`:
+  `{ "images/x/y.png": { w, h, variants: [{ src, w }] } }`.
+- Els loaders (`image-helper.js`) construeixen `srcset` des del manifest.
+  `sizes`: galeria `70vw` (negatius `140vw`), misc `300px`/`50vw`.
+- No es generen variants per a GIF, SVG, AVIF ni WebP d'origen.
+- Els originals es conserven i són el `src` base; els variants són els que
+  baixen de pes. En afegir imatges: executar `npm run optimize:images`
+  (l'admin ho fa sol en pujar/esborrar).
+- No editar `images-manifest.json` a mà.
+
+---
+
+## 10. Traducció automàtica (`scripts/translate.mjs`)
+
+### Què fa
+
+- Tradueix **CA → EN**: tots els `images/**/text.txt`, `strings.json` i
+  `profile.txt`.
+- Genera: `images/**/text.en.txt`, `strings.en.json` (arrel **i** `public/`),
+  `profile.en.txt` (arrel **i** `public/`).
+- Respecta: títols `*...*`, nom del taller (primera línia del subtítol),
+  termes de `glossary.json` (forçats), noms protegits, URLs/emails i números.
+  Els `$...$` es tradueixen per separat.
+- Proveïdors en ordre: LibreTranslate (si respon a `LIBRE_URL`), DeepL (si hi ha
+  `DEEPL_API_KEY`), MyMemory (gratuït, sense clau, chunks de 400 bytes).
+- `.env` a l'arrel (gitignored). Vegeu `.env.example`:
+  `DEEPL_API_KEY`, `LIBRE_URL`, `LIBRETRANSLATE_API_KEY`, `MYMEMORY_EMAIL`,
+  `TRANSLATE_DELAY`, `TRANSLATE_RETRIES`.
+
+### Memòria cau (`.translate-cache.json`)
+
+- Claus:
+  - blocs de projecte: `sha1("v4:" + bloc + ":" + glossaryHash)`
+  - strings: `s:v2:<clau>` (+ `:src`, `:gl`)
+  - perfil: `profile:v2` (+ `:src`, `:gl`)
+- Es desa al repo. **Si edites a mà un `.en.*`, has d'actualitzar també la
+  memòria cau** o la propera execució el sobreescriurà. Les traduccions manuals
+  revisades es van deixar amb la seva entrada de caché perquè `npm run translate`
+  sigui idempotent.
+- Per forçar que un bloc es retradueixi: canvia el text CA, esborra la seva clau
+  de caché, o canvia el glossary (afecta totes les claus `:gl`).
+
+### Lliçó apresa (important)
+
+L'octubre de 2026 una execució va fallar (MyMemory sense quota) i el codi va
+tornar el **text original català** com si fos traducció; va quedar desat a la
+caché i va sobreescriure `profile.en.txt` + `strings.en.json`. Resultat: la
+versió EN del perfil sortia en català. Ja està corregit:
+
+- `translateOne()` retorna `null` si tots els proveïdors fallen.
+- `translateBlock()` / `translateWithItalics()` propaguen `null`.
+- `translateStrings()` conserva el valor EN anterior (o el CA) i no cacheja el
+  fracàs; `translateProfile()` no escriu res i conserva el fitxer bo; els
+  projectes amb algun bloc fallit no sobreescriuen el `text.en.txt`.
+- Claus versionades (`v2`) per invalidar les entrades contaminades.
+
+Si tornes a tocar aquest script, mantén aquesta propietat: **un fracàs no pot
+substituir mai una traducció existent**.
+
+---
+
+## 11. Admin (només dev)
+
+- `scripts/admin-plugin.mjs` és un plugin de Vite (`configureServer`), actiu
+  només amb el servidor de dev. `/admin` redirigeix a `/admin/admin.html`.
+- **No té autenticació**: no exposar el servidor de dev a la xarxa.
+- Interfície: `admin/admin.html` + `admin/admin.js` + `admin/admin.css`.
+- Funcions: llista de projectes, galeria (afegir imatge / imatge+imatge /
+  imatge+text, reordenar, editar JSON), filtres (B/N, contrast, threshold,
+  negatiu, color, brillantor, marge), fragments `text.txt`, llibreria d'imatges
+  (pujar/esborrar), glossari, desar, optimitzar, traduir.
+- Endpoints: `/admin-api/state`, `/projects`, `/text`, `/glossary`,
+  `/create-project`, `/upload`, `/delete-image`, `/optimize`, `/translate`,
+  `/migrate`.
+- En desar projectes escriu **`projects.json` i `public/projects.json`** (ja
+  sincronitzat). En desar text escriu `images/<id>/text.txt` i llança
+  `translate.mjs` en segon pla (llevat que es desactivi).
+- En pujar una imatge: escriu el fitxer i executa `optimize-images.mjs`.
+  En esborrar: elimina l'original i els variants `stem@*w.webp` i reoptimitza.
+- El glossari es desa només a l'arrel (`glossary.json`); `public/glossary.json`
+  no s'usa en producció.
+
+---
+
+## 12. Comandes
+
+```bash
+npm run dev              # Vite a http://localhost:5173 (+ admin a /admin)
+npm run admin            # avui és el mateix que dev (script "vite")
+npm run build            # genera dist/ (no és el que es publica)
+npm run preview          # previsualitza dist/
+npm run translate        # tradueix textos/strings/perfil (idempotent amb caché)
+npm run translate:watch  # el mateix, vigilant canvis
+npm run optimize:images  # variants WebP + manifest
+```
+
+No hi ha tests, lint ni typecheck. Per validar scripts:
+`node --check scripts/translate.mjs` (etc.). Per verificar el lloc: obrir dev,
+alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
+
+---
+
+## 13. Pedres en el camí (checklist abans de tocar res)
+
+1. **Duplicació arrel/public**: qualsevol JSON/TXT d'execució viu a dos llocs.
+   Vite en dev llegeix `public/`; producció llegeix l'arrel. Sincronitza'ls.
+2. **`dist/` és antic**: no és la font de veritat; no l'editis ni el prenguis
+   com a referència.
+3. **Traduccions generades**: no editïs només el fitxer EN sense actualitzar la
+   caché; el proper `translate` el pot sobreescriure.
+4. **`main.js`**: el primer bloc és codi mort comentat. El codi actiu és a partir
+   de `////// PERFIL`.
+5. **`gallery.js` i `header-styles.css`**: llegat no usat. No els importis ni els
+   esborris sense confirmar.
+6. **Ids de projecte**: són ids del DOM i distingeixen majúscules (`ZIG-ZAM`).
+   Canviar un id obliga a renombrar la carpeta d'imatges i les referències.
+7. **`fetch()` i 404**: alguns servidors retornen `index.html` amb 200; per això
+   els loaders comproven `startsWith('<')`/`<!DOCTYPE` abans d'injectar text.
+8. **Idioma inicial**: `index.html` ha de portar el text CA i `lang="ca"`;
+   `i18n.js` ajusta `lang` al valor desat.
+9. **Text amb `\n`**: `applyStrings` usa `textContent`; cal `white-space:
+   pre-line` (o `pre-wrap`) al contenidor.
+10. **Imatges noves**: executar `optimize:images`; si no, no tindran `srcset`.
+11. **Admin**: només dev i sense auth. No el desplegis.
+12. **Windows/PowerShell**: no hi ha `head`; `$PID` és de només lectura; la
+    consola pot malmetre accents en mostrar fitxers (llegeix amb l'eina de
+    fitxers o amb Node, no et refiïs del `Get-Content` per verificar UTF-8).
+
+---
+
+## 14. Estat actual (novembre 2026)
+
+- HEAD: `b839dbf` *feat: negative image slides with unified black scene*, que
+  inclou la correcció de traduccions, `css/negative.css`, el sincronisme
+  `public/projects.json` i el projecte `ZIG-ZAM`.
+- **Treball en curs sense cometre: suport de peu de foto per imatge.**
+  Implementat (2026-11-12) a:
+  - `admin/admin.js` + `admin/admin.html`: subcard "Photo caption (peu de foto)"
+    amb camps CA (`caption`) i EN opcional (`captionEn`) per entrada; el resum
+    de la targeta mostra el peu. No substitueix el dropdown de text.
+  - `js/project-loader.js`: `resolveCaption()` + `buildCaption()`; renderitza
+    `<figure>/<figcaption class="gallery-caption">` sota la imatge. Suporta
+    imatge simple, dual (un peu per al parell) i layouts side-by-side; a mòbil
+    apila el peu sota la imatge.
+  - `css/layout.css`, `css/mobile.css`, `css/negative.css`: estil del peu
+    (mono, 0.72rem, centrat a escriptori / esquerra a mòbil), reserva d'espai
+    sota la imatge i color blanc a les slides negatives (amb retorn a fosc en
+    hover-off). El peu va per sobre de la franja negra (`z-index: 1`).
+- Verificat manualment a escriptori amb dades temporals (ja revertides):
+  imatge simple, layout portrait sense text i slide negativa. **Pendent de
+  provar**: admin (desar/reobrir el camp), mòbil, layout side-by-side amb
+  text i entrada dual amb peu. A la slide negativa el peu queda molt arran del
+  marge inferior: revisar si cal apujar-lo (p. ex. reduir `calc(... - 1.9rem)`
+  o afegir `padding-bottom`).
+- No hi ha cap `caption` d'exemple a `projects.json`/`public/projects.json`;
+  el camp és opcional i només apareix on es desi des de l'admin.
+- La web publicada serveix l'arrel de `main`; `profile.en.txt` i
+  `strings.en.json` ja es veuen correctes en línia.
+- Pendents coneguts:
+  - `NEXT-STEPS.md` (SEO) **congelat** fins ordre expressa.
+  - `ZIG-ZAM` és un placeholder sense imatges.
+  - `abans-del-cim` està ocult (`hidden: true`).
+  - Les llegendes de `misc.json` i els `alt` de les imatges no es tradueixen
+    (els peus de foto de projecte, en canvi, tenen camp EN propi).
+  - `dist/` no està actualitzat respecte de l'arrel.
