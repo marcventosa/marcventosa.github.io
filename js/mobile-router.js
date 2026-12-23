@@ -1,7 +1,13 @@
-// Mobile shell: landing nav + show/hide project routing.
-// Visibility is gated by CSS (css/mobile.css, <=768px).
+// Mobile shell: landing nav + project/misc/profile routing.
+// Visibility is gated by CSS (css/mobile.css, <=768px). The project view hides
+// the landing entirely and uses a persistent minimal bar + browser history.
 
-import { loadProject, loadAllProjects, prefetchMobileProjectData, ensureProjectNav } from './project-loader.js';
+import {
+  loadProject,
+  prefetchMobileProjectData,
+  ensureProjectNav,
+  reloadAllProjects
+} from './project-loader.js';
 import { loadMiscImages } from './misc-loader.js';
 
 const MOBILE_BP = 768;
@@ -47,10 +53,11 @@ async function buildLandingNav() {
 function initMobileProjectRouter() {
   const landingNav = document.getElementById('landing-nav');
   const landingSection = document.getElementById('home');
-  if (!landingNav) return;
+  const backBtn = document.getElementById('mobile-back');
+  const projectTitle = document.getElementById('mobile-project-title');
+  if (!landingNav || !landingSection) return;
 
-  let navigateGuard = false;
-  let landingSettleTimer = null;
+  let busy = false;
 
   const allHideable = () =>
     document.querySelectorAll('.project-section, #misc-section, #profile');
@@ -64,15 +71,8 @@ function initMobileProjectRouter() {
     });
   };
 
-  const hideAll = () => {
-    allHideable().forEach((s) => {
-      s.classList.add('mobile-hidden-project');
-      s.classList.remove('mobile-active-project');
-    });
-    setActiveLink(null);
-  };
-
   const isProfileOpen = () => document.body.classList.contains('mobile-profile-open');
+  const isProjectView = () => document.body.classList.contains('mobile-project-view');
 
   const fadeSlitscan = (visible) => {
     if (window.slitScan && typeof window.slitScan.setVisibility === 'function') {
@@ -80,16 +80,58 @@ function initMobileProjectRouter() {
     }
   };
 
-  // Profile opens as a fade-in overlay over the landing (mobile), with the name
-  // link pinned on top and no scroll. Tapping the name again closes it.
-  const openProfile = () => {
-    navigateGuard = true;
-    if (landingSettleTimer) {
-      clearTimeout(landingSettleTimer);
-      landingSettleTimer = null;
+  const labelFor = (targetId) => {
+    const links = Array.from(landingNav.querySelectorAll('.landing-nav-link'));
+    const link = links.find((l) => l.dataset.section === targetId);
+    if (link) return link.textContent.replace(/\s+/g, ' ').trim();
+    if (targetId === 'misc-section') return ':~}';
+    return String(targetId || '').toUpperCase();
+  };
+
+  const hideSections = () => {
+    allHideable().forEach((s) => {
+      s.classList.add('mobile-hidden-project');
+      s.classList.remove('mobile-active-project');
+    });
+  };
+
+  const setHistory = (section) => {
+    try {
+      history.replaceState({ ...(history.state || {}), mobileSection: section || null }, '', location.href);
+    } catch {
+      // ignore (sandboxed contexts)
     }
+  };
+
+  const pushSection = (section) => {
+    try {
+      history.pushState({ mobileSection: section }, '', location.href);
+    } catch {
+      // ignore
+    }
+  };
+
+  // Show the landing and hide every project/misc/profile section.
+  const showLanding = () => {
+    hideSections();
+    document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
+    const profile = document.getElementById('profile');
+    if (profile) profile.classList.remove('profile-fade-in');
+    landingSection.classList.add('landing-active');
+    setActiveLink(null);
+    if (projectTitle) projectTitle.textContent = '';
+    fadeSlitscan(true);
+    window.scrollTo(0, 0);
+  };
+
+  // Profile opens as a fade-in overlay over the landing (mobile), with the name
+  // link pinned on top. Tapping the name again (or browser back) closes it.
+  const openProfile = ({ push = true } = {}) => {
+    if (busy) return;
+    if (isProfileOpen()) return;
     setActiveLink('profile');
     landingSection.classList.remove('landing-active');
+    document.body.classList.remove('mobile-project-view');
     document.body.classList.add('mobile-profile-open');
 
     allHideable().forEach((s) => {
@@ -110,11 +152,14 @@ function initMobileProjectRouter() {
         requestAnimationFrame(() => target.classList.add('profile-fade-in'));
       });
     }
-
-    setTimeout(() => { navigateGuard = false; }, 1200);
+    if (push) pushSection('profile');
   };
 
-  const closeProfile = () => {
+  const closeProfile = ({ fromHistory = false } = {}) => {
+    if (!fromHistory && history.state && history.state.mobileSection === 'profile') {
+      history.back();
+      return;
+    }
     const target = document.getElementById('profile');
     if (target) target.classList.remove('profile-fade-in');
 
@@ -126,109 +171,175 @@ function initMobileProjectRouter() {
         target.classList.add('mobile-hidden-project');
       }
       landingSection.classList.add('landing-active');
-      fadeSlitscan(true);
       setActiveLink(null);
+      fadeSlitscan(true);
     }, 600);
   };
 
-  const showOnly = async (targetId) => {
+  const applyProjectShell = (targetId, target) => {
+    if (isProfileOpen()) {
+      document.body.classList.remove('mobile-profile-open');
+      const profile = document.getElementById('profile');
+      if (profile) profile.classList.remove('profile-fade-in');
+    }
+    hideSections();
+    target.classList.remove('mobile-hidden-project');
+    target.classList.add('mobile-active-project');
+
+    document.body.classList.remove('mobile-profile-open');
+    document.body.classList.add('mobile-project-view');
+    landingSection.classList.remove('landing-active');
+    setActiveLink(targetId);
+    if (projectTitle) projectTitle.textContent = labelFor(targetId);
+    fadeSlitscan(false);
+    window.scrollTo(0, 0);
+  };
+
+  const showOnly = async (targetId, { push = true } = {}) => {
     if (targetId === 'profile') {
-      openProfile();
+      if (isProfileOpen()) return;
+      openProfile({ push });
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    try {
+      // Misc images are measured against the real section layout, so reveal
+      // the section shell first and then load/place the collage.
+      if (targetId === 'misc-section') {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        applyProjectShell(targetId, target);
+        try {
+          await loadMiscImages();
+        } catch {
+          // keep the shell; a retry happens on the next open
+        }
+        window.scrollTo(0, 0);
+        if (push) pushSection(targetId);
+        return;
+      }
+
+      // Projects load while the landing stays visible, then switch atomically
+      // so the section always exists during the class update.
+      const loaded = await loadProject(targetId);
+      const target = loaded || document.getElementById(targetId);
+      if (!target) return;
+      applyProjectShell(targetId, target);
+      if (push) pushSection(targetId);
+    } finally {
+      busy = false;
+    }
+  };
+
+  // Back control: return to the landing, preferring real browser history.
+  const goBackToLanding = () => {
+    if (busy) return;
+    if (!isProjectView()) return;
+    if (history.state && history.state.mobileSection) {
+      history.back();
+    } else {
+      showLanding();
+    }
+  };
+
+  const handleHistory = (state) => {
+    const section = state && state.mobileSection;
+    if (section === 'profile') {
+      if (!isProfileOpen()) openProfile({ push: false });
       return;
     }
 
-    navigateGuard = true;
-    if (landingSettleTimer) {
-      clearTimeout(landingSettleTimer);
-      landingSettleTimer = null;
-    }
-    setActiveLink(targetId);
-    landingSection.classList.remove('landing-active');
-
-    allHideable().forEach((s) => {
-      if (s.id === targetId) {
-        s.classList.remove('mobile-hidden-project');
-        s.classList.add('mobile-active-project');
-      } else {
-        s.classList.add('mobile-hidden-project');
-        s.classList.remove('mobile-active-project');
+    if (isProfileOpen()) {
+      if (!section) {
+        closeProfile({ fromHistory: true });
+        return;
       }
-    });
+      document.body.classList.remove('mobile-profile-open');
+      const profile = document.getElementById('profile');
+      if (profile) profile.classList.remove('profile-fade-in');
+      hideSections();
+    }
 
-    if (targetId === 'misc-section') {
-      await loadMiscImages();
+    if (section) {
+      showOnly(section, { push: false });
     } else {
-      await loadProject(targetId);
+      showLanding();
     }
-
-    const target = document.getElementById(targetId);
-    if (target) {
-      window.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
-    }
-
-    setTimeout(() => { navigateGuard = false; }, 1200);
   };
 
   landingNav.querySelectorAll('.landing-nav-link').forEach((link) => {
     link.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!isMobile()) return;
+      if (!isMobile() || busy) return;
       const targetId = link.dataset.section;
       if (targetId === 'profile' && isProfileOpen()) {
         closeProfile();
         return;
       }
-      showOnly(targetId);
+      showOnly(targetId, { push: true });
     });
+
+    // Warm the section while the finger touches the link so the switch feels
+    // immediate; still idempotent when the click arrives.
+    link.addEventListener(
+      'pointerdown',
+      () => {
+        if (!isMobile()) return;
+        const id = link.dataset.section;
+        if (!id || id === 'profile' || id === 'misc-section') return;
+        // Build the hidden section ahead of the click; never hide a section
+        // that has just become active in the meantime.
+        loadProject(id).then((sec) => {
+          if (
+            sec &&
+            isMobile() &&
+            !isProjectView() &&
+            !sec.classList.contains('mobile-active-project')
+          ) {
+            sec.classList.add('mobile-hidden-project');
+          }
+        });
+      },
+      { passive: true }
+    );
+  });
+
+  backBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    goBackToLanding();
+  });
+
+  window.addEventListener('popstate', (e) => {
+    if (!isMobile()) return;
+    handleHistory(e.state);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!isMobile() || e.key !== 'Escape') return;
+    if (isProfileOpen()) closeProfile();
+    else if (isProjectView()) goBackToLanding();
   });
 
   if (isMobile()) {
-    hideAll();
+    hideSections();
     landingSection.classList.add('landing-active');
+    document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
+    fadeSlitscan(true);
+    setHistory(null);
   }
-
-  const homeObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.target.id !== 'home' || !isMobile()) return;
-        if (isProfileOpen()) return;
-        if (entry.intersectionRatio >= 1.0 && !navigateGuard) {
-          if (!landingSettleTimer) {
-            landingSettleTimer = setTimeout(() => {
-              landingSettleTimer = null;
-              if (navigateGuard) return;
-              if (window.scrollY > landingSection.offsetHeight * 0.15) return;
-              hideAll();
-              landingSection.classList.add('landing-active');
-            }, 600);
-          }
-        } else {
-          if (landingSettleTimer) {
-            clearTimeout(landingSettleTimer);
-            landingSettleTimer = null;
-          }
-          if (entry.intersectionRatio <= 0) {
-            landingSection.classList.remove('landing-active');
-          }
-        }
-      });
-    },
-    { threshold: [0, 0.5, 1.0] }
-  );
-
-  if (landingSection) homeObserver.observe(landingSection);
 
   let lastMobile = isMobile();
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
+    resizeTimer = setTimeout(async () => {
       const nowMobile = isMobile();
       if (nowMobile === lastMobile) return;
       lastMobile = nowMobile;
       if (!nowMobile) {
-        document.body.classList.remove('mobile-profile-open');
+        document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
         document
           .querySelectorAll('.profile-fade-in')
           .forEach((s) => s.classList.remove('profile-fade-in'));
@@ -237,23 +348,27 @@ function initMobileProjectRouter() {
           .forEach((s) => {
             s.classList.remove('mobile-hidden-project', 'mobile-active-project');
           });
-        loadAllProjects();
-        loadMiscImages();
+        setActiveLink(null);
+        if (projectTitle) projectTitle.textContent = '';
+        fadeSlitscan(true);
+        await reloadAllProjects();
+        await loadMiscImages();
       } else {
-        hideAll();
-        landingSection.classList.add('landing-active');
+        showLanding();
+        setHistory(null);
       }
     }, 200);
   });
 
-  // Rebuild projects when the language changes (mobile).
+  // Rebuild projects when the language changes (mobile). The language toggle
+  // lives on the landing/profile, so returning to the landing is safe.
   window.addEventListener('languagechange', () => {
-    if (isMobile()) {
-      document.querySelectorAll('.project-section').forEach((s) => s.remove());
-      // Keep an open profile overlay visible; only projects need rebuilding.
-      if (isProfileOpen()) return;
-      hideAll();
-    }
+    if (!isMobile()) return;
+    const profileOpen = isProfileOpen();
+    document.querySelectorAll('.project-section').forEach((s) => s.remove());
+    if (profileOpen) return;
+    showLanding();
+    setHistory(null);
   });
 }
 

@@ -5,6 +5,7 @@ const $ = (sel) => document.querySelector(sel);
 let state = null; // { projects, manifest, fragments:{id:[...]}, images:{id:[...]}, orphans }
 let currentId = null;
 let uploadMode = 'library';
+const adminChannel = 'BroadcastChannel' in window ? new BroadcastChannel('portfolio-admin') : null;
 
 async function api(path, body) {
   const res = await fetch(path, {
@@ -40,6 +41,10 @@ function btn(label, onClick, cls = '') {
 
 function imgUrl(id, name) {
   return '/images/' + encodeURIComponent(id) + '/' + encodeURIComponent(name);
+}
+
+function urlForRel(rel) {
+  return '/' + String(rel).split('/').map(encodeURIComponent).join('/');
 }
 
 // Click a gallery thumbnail to open it full size in a lightbox overlay.
@@ -175,6 +180,7 @@ function renderAll() {
   renderGallery();
   renderFragments();
   renderLibrary();
+  renderPdfs();
   syncHiddenCheckbox();
 }
 
@@ -183,8 +189,9 @@ function renderAll() {
 function renderProjectList() {
   const list = $('#project-list');
   list.innerHTML = '';
-  for (const p of state.projects) {
+  state.projects.forEach((p, index) => {
     const li = document.createElement('li');
+    li.className = 'project-row';
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'project-item' + (p.id === currentId ? ' active' : '');
@@ -192,8 +199,32 @@ function renderProjectList() {
     b.textContent = (p.label || p.id.toUpperCase()) + (p.hidden ? ' · hidden' : '');
     b.title = p.id;
     li.appendChild(b);
+
+    const move = document.createElement('div');
+    move.className = 'project-move';
+    const up = btn('↑', () => moveProject(p.id, -1));
+    up.title = 'Move up';
+    up.disabled = index === 0;
+    const down = btn('↓', () => moveProject(p.id, 1));
+    down.title = 'Move down';
+    down.disabled = index === state.projects.length - 1;
+    move.appendChild(up);
+    move.appendChild(down);
+    li.appendChild(move);
+
     list.appendChild(li);
-  }
+  });
+}
+
+function moveProject(id, delta) {
+  const index = state.projects.findIndex((p) => p.id === id);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= state.projects.length) return;
+  const [p] = state.projects.splice(index, 1);
+  state.projects.splice(target, 0, p);
+  renderProjectList();
+  markDirty();
+  status('Project order changed — saving…');
 }
 
 function syncHiddenCheckbox() {
@@ -253,6 +284,7 @@ function summarize(e) {
     s += e.negativeColor ? ' · NEG COLOR' : ' · NEG';
     if (e.negativeBrightness) s += ` · W${e.negativeBrightness}%`;
   }
+  if (e.caption) s += ' · ' + e.caption;
   return s;
 }
 
@@ -307,13 +339,24 @@ function buildEntryCard(entry, idx) {
   const thumb = document.createElement('div');
   thumb.className = 'thumb';
   const addThumb = (s) => {
+    const filename = srcToFilename(s);
+    const cropEntry = state.crops && state.crops[s];
+    const url = cropEntry && cropEntry.output ? urlForRel(cropEntry.output) : imgUrl(currentId, filename);
+    const cell = document.createElement('div');
+    cell.className = 'thumb-cell';
     const im = document.createElement('img');
-    const url = imgUrl(currentId, srcToFilename(s));
     im.src = url;
     im.loading = 'lazy';
     im.title = 'Click to enlarge';
     im.addEventListener('click', (e) => { e.stopPropagation(); openLightbox(url); });
-    thumb.appendChild(im);
+    cell.appendChild(im);
+    if (/\.(png|jpe?g|webp)$/i.test(filename)) {
+      const cropBtn = btn('Crop', () => openCropEditor(filename), 'thumb-crop' + (cropEntry ? ' has-crop' : ''));
+      cropBtn.title = 'Crop (original kept)';
+      cropBtn.addEventListener('click', (e) => e.stopPropagation());
+      cell.appendChild(cropBtn);
+    }
+    thumb.appendChild(cell);
   };
   if (Array.isArray(entry.src)) {
     entry.src.forEach(addThumb);
@@ -356,9 +399,10 @@ function buildEntryEditor(entry, idx) {
     wrap.appendChild(field('Image', imageSelect(entry, 0)));
   }
 
-  // Alt
+  // Alt + caption (the caption is independent from the linked text fragment).
   if (type !== 'text') {
     wrap.appendChild(field('Alt', altInput(entry)));
+    wrap.appendChild(captionCard(entry));
   }
 
   // Image adjustments grouped in their own subcard for clarity.
@@ -548,6 +592,42 @@ function altInput(entry) {
   inp.value = entry.alt || '';
   inp.placeholder = 'alt text';
   inp.addEventListener('input', () => { entry.alt = inp.value; markDirty(); });
+  return inp;
+}
+
+// Optional "peu de foto": a short caption shown under the image. It is stored
+// on the entry as `caption` (Catalan) and `captionEn` (English) and rendered
+// independently from the linked text fragments (title/subtitle/body).
+function captionCard(entry) {
+  const card = document.createElement('div');
+  card.className = 'subcard';
+
+  const title = document.createElement('div');
+  title.className = 'subcard-title';
+  title.textContent = 'Photo caption (peu de foto)';
+  card.appendChild(title);
+
+  const grid = document.createElement('div');
+  grid.className = 'subcard-grid';
+  grid.appendChild(field('CA', captionInput(entry, 'caption', 'Short caption under the image')));
+  grid.appendChild(field('EN (optional)', captionInput(entry, 'captionEn', 'English caption; falls back to CA')));
+  card.appendChild(grid);
+
+  return card;
+}
+
+function captionInput(entry, key, placeholder) {
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.value = entry[key] || '';
+  inp.placeholder = placeholder;
+  inp.addEventListener('input', () => {
+    const value = inp.value.trim();
+    if (value) entry[key] = inp.value;
+    else delete entry[key];
+    markDirty();
+    refreshCard(entry, project().gallery.indexOf(entry));
+  });
   return inp;
 }
 
@@ -819,6 +899,98 @@ function renderFragments() {
   fr.forEach((f, i) => list.appendChild(buildFragmentItem(f, i)));
 }
 
+function appendAdminFormatted(parent, text) {
+  const source = String(text ?? '');
+  const re = /\*\*([^*]+)\*\*|\$([^$]+)\$|__([^_]+)__/g;
+  let last = 0;
+  let match;
+  while ((match = re.exec(source))) {
+    if (match.index > last) {
+      parent.appendChild(document.createTextNode(source.slice(last, match.index)));
+    }
+    const tag = match[1] != null ? 'strong' : match[2] != null ? 'em' : 'u';
+    const inner = match[1] ?? match[2] ?? match[3];
+    const el = document.createElement(tag);
+    appendAdminFormatted(el, inner);
+    parent.appendChild(el);
+    last = re.lastIndex;
+  }
+  if (last < source.length) {
+    parent.appendChild(document.createTextNode(source.slice(last)));
+  }
+}
+
+function applyTextMarker(field, marker) {
+  const start = field.selectionStart ?? field.value.length;
+  const end = field.selectionEnd ?? field.value.length;
+  const value = field.value;
+  const selected = value.slice(start, end);
+  let newValue;
+  let selStart;
+  let selEnd;
+
+  if (
+    selected.length >= marker.length * 2 &&
+    selected.startsWith(marker) &&
+    selected.endsWith(marker)
+  ) {
+    const inner = selected.slice(marker.length, selected.length - marker.length);
+    newValue = value.slice(0, start) + inner + value.slice(end);
+    selStart = start;
+    selEnd = start + inner.length;
+  } else if (
+    value.slice(Math.max(0, start - marker.length), start) === marker &&
+    value.slice(end, end + marker.length) === marker
+  ) {
+    newValue = value.slice(0, start - marker.length) + selected + value.slice(end + marker.length);
+    selStart = start - marker.length;
+    selEnd = end - marker.length;
+  } else {
+    const placeholder = marker === '**' ? 'negreta' : marker === '$' ? 'cursiva' : 'subratllat';
+    const inner = selected || placeholder;
+    newValue = value.slice(0, start) + marker + inner + marker + value.slice(end);
+    selStart = start + marker.length;
+    selEnd = selStart + inner.length;
+  }
+
+  field.value = newValue;
+  field.focus();
+  field.setSelectionRange(selStart, selEnd);
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function formatToolbar(field) {
+  const bar = document.createElement('div');
+  bar.className = 'frag-toolbar';
+  const make = (marker, text, cls, title) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'fmt-btn ' + cls;
+    b.textContent = text;
+    b.title = title;
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => applyTextMarker(field, marker));
+    return b;
+  };
+  bar.append(
+    make('**', 'B', 'fmt-bold', 'Bold (**text**)'),
+    make('$', 'I', 'fmt-italic', 'Italic ($text$)'),
+    make('__', 'U', 'fmt-underline', 'Underline (__text__)')
+  );
+  const hint = document.createElement('span');
+  hint.className = 'frag-toolbar-hint';
+  hint.textContent = '**bold** · $italic$ · __underline__';
+  bar.appendChild(hint);
+  return bar;
+}
+
+function fragLabelEl(text) {
+  const el = document.createElement('div');
+  el.className = 'frag-label';
+  el.textContent = text;
+  return el;
+}
+
 function buildFragmentItem(f, i) {
   const li = document.createElement('li');
   li.className = 'fragment';
@@ -838,25 +1010,84 @@ function buildFragmentItem(f, i) {
   head.append(label, actions);
   li.appendChild(head);
 
+  const preview = document.createElement('div');
+  preview.className = 'frag-preview';
+
+  const renderPreview = () => {
+    preview.innerHTML = '';
+    if (f.title) {
+      const el = document.createElement('div');
+      el.className = 'frag-preview-title';
+      appendAdminFormatted(el, f.title);
+      preview.appendChild(el);
+    }
+    if (f.subtitle) {
+      const el = document.createElement('div');
+      el.className = 'frag-preview-subtitle';
+      appendAdminFormatted(el, f.subtitle);
+      preview.appendChild(el);
+    }
+    const paragraphs = String(f.body || '')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    for (const para of paragraphs) {
+      const el = document.createElement('p');
+      el.className = 'frag-preview-paragraph';
+      appendAdminFormatted(el, para);
+      preview.appendChild(el);
+    }
+    if (!f.title && !f.subtitle && !paragraphs.length) {
+      const empty = document.createElement('span');
+      empty.className = 'empty';
+      empty.textContent = 'Empty fragment';
+      preview.appendChild(empty);
+    }
+  };
+
   const title = document.createElement('input');
   title.type = 'text';
   title.placeholder = 'Title';
-  title.value = f.title;
-  title.addEventListener('input', () => { f.title = title.value; markDirty(); });
+  title.value = f.title || '';
+  title.addEventListener('input', () => {
+    f.title = title.value;
+    renderPreview();
+    markDirty();
+  });
 
   const sub = document.createElement('textarea');
   sub.placeholder = 'Subtitle (workshop, purpose…)';
   sub.rows = 2;
-  sub.value = f.subtitle;
-  sub.addEventListener('input', () => { f.subtitle = sub.value; markDirty(); });
+  sub.value = f.subtitle || '';
+  sub.addEventListener('input', () => {
+    f.subtitle = sub.value;
+    renderPreview();
+    markDirty();
+  });
 
   const body = document.createElement('textarea');
   body.placeholder = 'Body';
   body.rows = 6;
-  body.value = f.body;
-  body.addEventListener('input', () => { f.body = body.value; markDirty(); });
+  body.value = f.body || '';
+  body.addEventListener('input', () => {
+    f.body = body.value;
+    renderPreview();
+    markDirty();
+  });
 
-  li.append(title, sub, body);
+  li.append(
+    fragLabelEl('Title'),
+    title,
+    fragLabelEl('Subtitle / workshop'),
+    formatToolbar(sub),
+    sub,
+    fragLabelEl('Body'),
+    formatToolbar(body),
+    body,
+    fragLabelEl('Preview'),
+    preview
+  );
+  renderPreview();
   return li;
 }
 
@@ -902,19 +1133,357 @@ function renderLibrary() {
     return;
   }
   for (const name of imgs) {
+    const sourceKey = 'images/' + currentId + '/' + name;
+    const cropEntry = state.crops && state.crops[sourceKey];
     const li = document.createElement('li');
-    li.className = 'library-item';
+    li.className = 'library-item' + (cropEntry ? ' cropped' : '');
     const im = document.createElement('img');
-    im.src = imgUrl(currentId, name);
+    im.src = cropEntry && cropEntry.output ? urlForRel(cropEntry.output) : imgUrl(currentId, name);
     im.loading = 'lazy';
     im.width = 90;
     const span = document.createElement('span');
     span.textContent = name;
-    const addBtn = btn('＋', () => { project().gallery.push({ src: 'images/' + currentId + '/' + name, alt: name }); renderGallery(); markDirty(); });
+    const addBtn = btn('＋', () => { project().gallery.push({ src: sourceKey, alt: name }); renderGallery(); markDirty(); });
     const delBtn = btn('🗑', () => deleteImage(name));
-    li.append(im, span, addBtn, delBtn);
+    const buttons = [];
+    if (/\.(png|jpe?g|webp)$/i.test(name)) {
+      const cropBtn = btn('Crop', () => openCropEditor(name), 'crop-btn' + (cropEntry ? ' has-crop' : ''));
+      cropBtn.title = cropEntry ? 'Edit crop (original kept)' : 'Crop (original kept)';
+      buttons.push(cropBtn);
+    }
+    li.append(im, span, ...buttons, addBtn, delBtn);
     list.appendChild(li);
   }
+}
+
+// ---- Non-destructive crop editor ----
+
+let cropEditor = null;
+let cropDrag = null;
+
+function cropClamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+async function openCropEditor(filename) {
+  if (!currentId || !filename) return;
+  // Refresh the crop map first: another admin tab or a PDF regeneration may
+  // have changed it since this page loaded.
+  try {
+    const fresh = await api('/admin-api/state');
+    if (fresh && fresh.crops) {
+      state.crops = fresh.crops;
+      renderLibrary();
+      renderGallery();
+    }
+  } catch {
+    // keep the local state
+  }
+  const sourceKey = 'images/' + currentId + '/' + filename;
+  const existing = state.crops && state.crops[sourceKey];
+  const modal = $('#crop-modal');
+  const img = $('#crop-img');
+  const initCrop = existing && existing.crop ? { ...existing.crop } : { x: 0, y: 0, w: 1, h: 1 };
+
+  cropEditor = {
+    projectId: currentId,
+    filename,
+    sourceKey,
+    existing: !!existing,
+    crop: initCrop,
+    imgW: 1,
+    imgH: 1
+  };
+
+  $('#crop-remove').disabled = !cropEditor.existing;
+  modal.classList.remove('hidden');
+  $('#crop-info').textContent = 'Loading…';
+
+  const loaded = new Promise((resolve) => {
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = imgUrl(currentId, filename);
+    if (img.complete && img.naturalWidth) resolve();
+  });
+  loaded.then(() => {
+    if (!cropEditor) return;
+    cropEditor.imgW = img.naturalWidth || 1;
+    cropEditor.imgH = img.naturalHeight || 1;
+    renderCropEditor();
+  });
+}
+
+function renderCropEditor() {
+  if (!cropEditor) return;
+  const c = cropEditor.crop;
+  const box = $('#crop-box');
+  box.style.left = `${(c.x * 100).toFixed(3)}%`;
+  box.style.top = `${(c.y * 100).toFixed(3)}%`;
+  box.style.width = `${(c.w * 100).toFixed(3)}%`;
+  box.style.height = `${(c.h * 100).toFixed(3)}%`;
+
+  const margins = {
+    '#crop-left': c.x * 100,
+    '#crop-right': (1 - c.x - c.w) * 100,
+    '#crop-top': c.y * 100,
+    '#crop-bottom': (1 - c.y - c.h) * 100
+  };
+  for (const [selector, value] of Object.entries(margins)) {
+    const input = $(selector);
+    if (document.activeElement !== input) input.value = value.toFixed(1);
+  }
+  const outW = Math.max(1, Math.round(c.w * cropEditor.imgW));
+  const outH = Math.max(1, Math.round(c.h * cropEditor.imgH));
+  $('#crop-info').textContent =
+    `${cropEditor.filename} · original ${cropEditor.imgW}×${cropEditor.imgH}px → crop ${outW}×${outH}px`;
+}
+
+function syncCropFromInputs() {
+  if (!cropEditor) return;
+  const val = (selector) => cropClamp(parseFloat($(selector).value) || 0, 0, 98);
+  let left = val('#crop-left');
+  let right = val('#crop-right');
+  let top = val('#crop-top');
+  let bottom = val('#crop-bottom');
+  if (left + right > 98) right = 98 - left;
+  if (top + bottom > 98) bottom = 98 - top;
+  cropEditor.crop = {
+    x: left / 100,
+    y: top / 100,
+    w: Math.max(0.02, 1 - (left + right) / 100),
+    h: Math.max(0.02, 1 - (top + bottom) / 100)
+  };
+  renderCropEditor();
+}
+
+function onCropDragMove(e) {
+  if (!cropDrag || !cropEditor) return;
+  const { handle, startX, startY, rect, crop } = cropDrag;
+  const dx = (e.clientX - startX) / rect.width;
+  const dy = (e.clientY - startY) / rect.height;
+  const minW = Math.max(0.02, 24 / rect.width);
+  const minH = Math.max(0.02, 24 / rect.height);
+  let { x, y, w, h } = crop;
+
+  if (handle === 'move') {
+    x = cropClamp(crop.x + dx, 0, 1 - crop.w);
+    y = cropClamp(crop.y + dy, 0, 1 - crop.h);
+  } else {
+    if (handle.includes('w')) {
+      const nx = cropClamp(crop.x + dx, 0, crop.x + crop.w - minW);
+      w = crop.x + crop.w - nx;
+      x = nx;
+    }
+    if (handle.includes('e')) {
+      w = cropClamp(crop.w + dx, minW, 1 - crop.x);
+    }
+    if (handle.includes('n')) {
+      const ny = cropClamp(crop.y + dy, 0, crop.y + crop.h - minH);
+      h = crop.y + crop.h - ny;
+      y = ny;
+    }
+    if (handle.includes('s')) {
+      h = cropClamp(crop.h + dy, minH, 1 - crop.y);
+    }
+  }
+  cropEditor.crop = { x, y, w, h };
+  renderCropEditor();
+}
+
+function onCropDragEnd() {
+  cropDrag = null;
+  window.removeEventListener('pointermove', onCropDragMove);
+  window.removeEventListener('pointerup', onCropDragEnd);
+}
+
+function closeCropEditor() {
+  onCropDragEnd();
+  cropEditor = null;
+  const modal = $('#crop-modal');
+  if (modal) modal.classList.add('hidden');
+  const img = $('#crop-img');
+  if (img) img.removeAttribute('src');
+}
+
+async function applyCropEditor() {
+  if (!cropEditor) return;
+  const c = cropEditor.crop;
+  const isFull = c.x <= 0.0005 && c.y <= 0.0005 && c.w >= 0.999 && c.h >= 0.999;
+  if (isFull) {
+    if (cropEditor.existing) await removeCropEditor();
+    else closeCropEditor();
+    return;
+  }
+  setBusy(true);
+  status('Cropping image…');
+  try {
+    const r = await api('/admin-api/crop-image', {
+      projectId: cropEditor.projectId,
+      filename: cropEditor.filename,
+      crop: c
+    });
+    closeCropEditor();
+    await loadState();
+    adminChannel?.postMessage({ type: 'crops-updated' });
+    status('Crop applied — original kept (' + r.width + '×' + r.height + 'px)');
+  } catch (e) {
+    status('Crop failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
+async function removeCropEditor() {
+  if (!cropEditor) return;
+  if (!cropEditor.existing) {
+    closeCropEditor();
+    return;
+  }
+  setBusy(true);
+  status('Removing crop…');
+  try {
+    await api('/admin-api/remove-crop', {
+      projectId: cropEditor.projectId,
+      filename: cropEditor.filename
+    });
+    closeCropEditor();
+    await loadState();
+    adminChannel?.postMessage({ type: 'crops-updated' });
+    status('Crop removed — original restored');
+  } catch (e) {
+    status('Remove crop failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
+// Refresh the parts of the admin that depend on files on disk (crops, image
+// library, PDFs) without discarding unsaved project/fragment edits. Called
+// when returning to this tab, when another admin tab changes crops, and when
+// the PDF watcher has regenerated images.
+async function refreshDerivedState() {
+  if (!state || cropEditor) return;
+  try {
+    const fresh = await api('/admin-api/state');
+    if (!fresh) return;
+    state.crops = fresh.crops || {};
+    state.manifest = fresh.manifest || state.manifest;
+    state.images = fresh.images || state.images;
+    if (fresh.pdfs) state.pdfs = fresh.pdfs;
+    renderLibrary();
+    renderPdfs();
+    const active = document.activeElement;
+    const editingEntry = active && active.closest && active.closest('#gallery-list');
+    if (!editingEntry) renderGallery();
+  } catch {
+    // ignore transient errors
+  }
+}
+
+// ---- Private PDF sources ----
+
+function renderPdfs() {
+  const list = $('#pdf-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const pdfs = (state.pdfs && state.pdfs[currentId]) || [];
+  if (!pdfs.length) {
+    list.innerHTML = '<li class="empty">No PDFs in this project folder.</li>';
+    return;
+  }
+  for (const pdf of pdfs) {
+    const li = document.createElement('li');
+    li.className = 'pdf-item';
+    const meta = document.createElement('div');
+    meta.className = 'pdf-meta';
+    const name = document.createElement('span');
+    name.className = 'pdf-name';
+    name.textContent = pdf.name;
+    name.title = 'pdfs/' + pdf.key;
+    const outputs = document.createElement('span');
+    outputs.className = 'pdf-outputs';
+    outputs.textContent = pdf.outputs && pdf.outputs.length
+      ? '→ ' + pdf.outputs.map((o) => o.split('/').pop()).join(', ')
+      : 'not converted yet';
+    meta.append(name, outputs);
+    const conv = btn('Convert', () => convertPdfAdmin(pdf.key));
+    const del = btn('🗑', () => deletePdfAdmin(pdf.key));
+    del.title = 'Delete PDF and its generated PNGs';
+    li.append(meta, conv, del);
+    list.appendChild(li);
+  }
+}
+
+async function convertPdfAdmin(key) {
+  setBusy(true);
+  status('Converting PDF…');
+  try {
+    const r = await api('/admin-api/convert-pdf', { pdf: key });
+    await loadState();
+    status('Converted ' + (r.outputs?.length || 0) + ' PNG(s)');
+  } catch (e) {
+    status('Convert failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
+async function deletePdfAdmin(key) {
+  const ok = await askConfirm({
+    title: 'Delete PDF',
+    text: 'Delete this private PDF and the PNGs generated from it? Images without a linked PDF are not touched.',
+    files: [key],
+    actionLabel: 'Delete'
+  });
+  if (!ok) return;
+  setBusy(true);
+  status('Deleting PDF…');
+  try {
+    const r = await api('/admin-api/delete-pdf', { pdf: key });
+    await loadState();
+    status('Deleted PDF and ' + (r.removed?.length || 0) + ' linked PNG(s)');
+  } catch (e) {
+    status('Delete failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
+async function convertAllPdfs() {
+  if (!currentId) return;
+  setBusy(true);
+  status('Converting project PDFs…');
+  try {
+    const r = await api('/admin-api/convert-pdfs', { projectId: currentId });
+    await loadState();
+    if (r.errors && r.errors.length) {
+      status('Converted ' + (r.outputs?.length || 0) + ' PNG(s); ' + r.errors.length + ' error(s): ' + r.errors.join(' | '), true);
+    } else {
+      status('Converted ' + (r.outputs?.length || 0) + ' PNG(s) from ' + r.converted + ' PDF(s)');
+    }
+  } catch (e) {
+    status('Convert failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
+async function uploadPdfOne(file) {
+  const dataUrl = await readFileAsDataURL(file);
+  return api('/admin-api/upload-pdf', { projectId: currentId, filename: file.name, dataUrl });
+}
+
+async function handlePdfUpload(files) {
+  if (!files || !files.length) return;
+  setBusy(true);
+  status('Uploading + converting PDF(s)…');
+  try {
+    let pages = 0;
+    for (const f of files) {
+      const r = await uploadPdfOne(f);
+      pages += r.outputs?.length || 0;
+    }
+    await loadState();
+    status('Uploaded ' + files.length + ' PDF(s) → ' + pages + ' PNG(s)');
+  } catch (e) {
+    status('PDF upload failed: ' + e.message, true);
+  }
+  setBusy(false);
 }
 
 // ---- Server actions ----
@@ -975,7 +1544,10 @@ async function refreshImages() {
     state.images = fresh.images;
     state.orphans = fresh.orphans;
     state.manifest = fresh.manifest;
+    if (fresh.pdfs) state.pdfs = fresh.pdfs;
+    if (fresh.crops) state.crops = fresh.crops;
     renderLibrary();
+    renderPdfs();
     renderOrphans();
     status('Images refreshed');
   } catch (e) {
@@ -1035,7 +1607,7 @@ async function handleUpload(files, mode) {
     } else {
       // library only
     }
-    await saveAll();
+    if (mode !== 'library') await saveAll();
     await loadState();
     status('Uploaded ' + files.length + ' image(s)');
   } catch (e) {
@@ -1256,13 +1828,65 @@ $('#btn-add-dual').addEventListener('click', () => openUpload('dual'));
 $('#btn-add-imgtext').addEventListener('click', () => openUpload('imgtext'));
 $('#btn-upload').addEventListener('click', () => openUpload('library'));
 $('#file-input').addEventListener('change', (e) => {
-  handleUpload(e.target.files, uploadMode);
+  // Copy the FileList before clearing the input: clearing empties the live
+  // FileList and handleUpload would receive 0 files.
+  const files = Array.from(e.target.files || []);
   e.target.value = '';
+  handleUpload(files, uploadMode);
 });
+$('#btn-upload-pdf').addEventListener('click', () => $('#pdf-input').click());
+$('#btn-convert-pdfs').addEventListener('click', convertAllPdfs);
+$('#pdf-input').addEventListener('change', (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  handlePdfUpload(files);
+});
+
+$('#crop-close').addEventListener('click', closeCropEditor);
+$('#crop-cancel').addEventListener('click', closeCropEditor);
+$('#crop-apply').addEventListener('click', applyCropEditor);
+$('#crop-remove').addEventListener('click', removeCropEditor);
+for (const selector of ['#crop-left', '#crop-right', '#crop-top', '#crop-bottom']) {
+  $(selector).addEventListener('change', syncCropFromInputs);
+}
+$('#crop-box').addEventListener('pointerdown', (e) => {
+  if (!cropEditor) return;
+  e.preventDefault();
+  const handleEl = e.target.closest ? e.target.closest('.crop-handle') : null;
+  const handle = handleEl ? handleEl.dataset.handle : 'move';
+  const stage = $('#crop-stage');
+  const rect = stage.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  cropDrag = {
+    handle,
+    startX: e.clientX,
+    startY: e.clientY,
+    rect,
+    crop: { ...cropEditor.crop }
+  };
+  window.addEventListener('pointermove', onCropDragMove);
+  window.addEventListener('pointerup', onCropDragEnd);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#crop-modal') && !$('#crop-modal').classList.contains('hidden')) {
+    closeCropEditor();
+  }
+});
+
+let focusRefreshTimer = null;
+window.addEventListener('focus', () => {
+  clearTimeout(focusRefreshTimer);
+  focusRefreshTimer = setTimeout(refreshDerivedState, 150);
+});
+if (adminChannel) {
+  adminChannel.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'crops-updated') refreshDerivedState();
+  });
+}
 
 function openUpload(mode) {
   uploadMode = mode;
-  if (mode === 'dual') $('#file-input').setAttribute('multiple', '');
+  if (mode === 'dual' || mode === 'library') $('#file-input').setAttribute('multiple', '');
   else $('#file-input').removeAttribute('multiple');
   $('#file-input').click();
 }

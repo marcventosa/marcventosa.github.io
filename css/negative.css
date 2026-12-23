@@ -1,28 +1,91 @@
-/* Negative slides: the image is right-aligned and the black strip starts at
+/* Negative slides: the image is right-aligned and the dark strip starts at
    the image's left edge (measured in JS) and runs to the right edge of the
-   viewport, so the image participates in the black. Any side copy moves to the
-   white area on the left. Desktop only; mobile keeps its usual layout. */
+   viewport, so the image participates in the field. Any side copy moves to the
+   white area on the left. On mobile the whole section turns into the field and
+   the copy sits over the image in white. */
+
+/* Pure black grained field shared by the negative field and the mobile
+   section. The negative image blends over it with `lighten`, so its black
+   background becomes the field and the image has no visible contour. The noise
+   layer lifts the black just enough to give it texture while keeping the
+   contrast of the negative. */
+:root {
+  --negative-surface: #000;
+  --negative-grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%274%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20type%3D%27saturate%27%20values%3D%270%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%20opacity%3D%270.2%27%2F%3E%3C%2Fsvg%3E");
+}
 
 /* The negative image is a duplicate that crossfades over the original. Hidden
-   by default so it never appears in the mobile layout. The black background
-   lives inside the slide too, so both fade in/out as one scene. */
+   by default so it never appears in the mobile layout. The field lives inside
+   the slide too, so both fade in/out as one scene. */
 .negative-overlay,
 .negative-bg {
   display: none !important;
 }
 
-/* On mobile there is no hover scene or black strip, but the selected image
-   itself should still render as a negative. */
+.negative-bg {
+  background-color: var(--negative-surface);
+  background-image: var(--negative-grain);
+  background-size: 160px 160px;
+  background-repeat: repeat;
+  background-blend-mode: normal;
+}
+
+/* On mobile there is no hover scene, but the selected image itself should
+   still render as a negative over the section's grained field. */
 @media (max-width: 768px) {
   .gallery-slide--negative .project-image:not(.negative-overlay) {
     filter: var(--negative-filter, none) !important;
+    mix-blend-mode: lighten;
+    transition: opacity 0.5s ease;
+  }
+
+  /* The negative's grained field takes over the whole mobile section, so the
+     image blends into it and the white copy can sit anywhere on the slide.
+     The field switches with the slide (no colour fade) so the image never
+     shows as a rectangle while the surrounding section catches up. */
+  .project-section.has-negative {
+    background-color: var(--negative-surface);
+    background-image: var(--negative-grain);
+    background-size: 160px 160px;
+    background-repeat: repeat;
+    background-blend-mode: normal;
+  }
+
+  /* Negative slides keep their own field instead of the white wash used by
+     regular slides: the copy turns white and the drawing fades under it. */
+  .gallery-slide--negative .gallery-slide-media::after {
+    display: none !important;
+  }
+
+  .gallery-slide--negative.mobile-text-revealed .project-image:not(.negative-overlay) {
+    opacity: 0.55;
+  }
+
+  .gallery-slide--negative .gallery-side-copy,
+  .gallery-slide--negative .gallery-side-copy .gallery-text-title,
+  .gallery-slide--negative .gallery-side-copy .gallery-text-subtitle,
+  .gallery-slide--negative .gallery-side-copy .gallery-text,
+  .gallery-slide--negative .gallery-caption {
+    color: #fff !important;
+  }
+
+  .gallery-slide--negative .gallery-caption {
+    position: relative;
+    z-index: 1;
   }
 }
 
 @media (min-width: 769px) {
-  /* The black field belongs to the negative slide itself. It is fixed to the
-     viewport edge but inherits the slide's opacity transition, so the image and
-     the black background always enter and leave together. */
+  /* The negative slide is its own stacking context so the field can sit above
+     the original image (and below the negative overlay and copy). */
+  body.overlay-mode .gallery-slide--negative {
+    isolation: isolate;
+  }
+
+  /* The dark-gray field belongs to the negative slide itself. It is fixed to
+     the viewport edge but inherits the slide's opacity transition, so the image
+     and the field always enter and leave together. It sits above the original
+     image and below the lighten-blended negative and the copy. */
   body.overlay-mode .gallery-slide--negative .negative-bg {
     display: block !important;
     position: fixed;
@@ -30,46 +93,65 @@
     bottom: 0;
     left: var(--negative-left, 0);
     right: 0;
-    z-index: 0;
+    z-index: 1;
     pointer-events: none;
-    background: var(--negative-bg, #000);
     opacity: 1;
     transition: opacity 0.5s ease;
   }
 
-  /* Keep the image and its copy above the slide's black field. */
+  /* Keep the image, its caption and the copy in the slide's stacking context.
+     The image stays under the field; the overlay and copy sit above it. */
   body.overlay-mode .gallery-slide--negative .project-image,
   body.overlay-mode .gallery-slide--negative .gallery-slide-content,
-  body.overlay-mode .gallery-slide--negative .gallery-dual-wrap {
+  body.overlay-mode .gallery-slide--negative .gallery-slide-media,
+  body.overlay-mode .gallery-slide--negative .gallery-dual-wrap,
+  body.overlay-mode .gallery-slide--negative .gallery-figure,
+  body.overlay-mode .gallery-slide--negative .gallery-caption {
     position: relative;
-    z-index: 1;
   }
 
-  /* Simple slides: right-align the image so it sits over the black strip and
+  body.overlay-mode .gallery-slide--negative .project-image {
+    z-index: 0;
+  }
+
+  /* The caption sits under the image, on top of the field. */
+  body.overlay-mode .gallery-slide--negative .gallery-caption {
+    color: #fff;
+    z-index: 3;
+    transition: color 0.5s ease;
+  }
+
+  body.overlay-mode .project-section.has-negative.negative-hover-off .gallery-slide--negative.active .gallery-caption {
+    color: var(--text-tertiary);
+  }
+
+  /* Simple slides: right-align the image so it sits over the field and
      leaves the left side white. */
   body.overlay-mode .gallery-slide--negative:not(.gallery-slide--custom) {
     justify-content: flex-end !important;
   }
 
   /* Keep the side-by-side media wrapper and the dual wrapper positioned so the
-     overlays can be placed exactly over their images. */
+     overlay can be placed exactly over its image. */
   body.overlay-mode .gallery-slide--negative .gallery-slide-media,
   body.overlay-mode .gallery-slide--negative .gallery-dual-wrap {
     position: relative;
   }
 
-  /* The negative image crossfades over the original. Its opacity matches the
-     black-strip fade, so the image and the strip read as one black field. */
+  /* The negative image crossfades over the original and is lighten-blended
+     over the field: its black background becomes the grained field itself, so
+     the image has no contour at any point of the fade. */
   body.overlay-mode .gallery-slide--negative .negative-overlay.negative-overlay-ready {
     display: block !important;
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     pointer-events: none;
+    mix-blend-mode: lighten;
     opacity: 1;
     transition: opacity 0.5s ease;
   }
 
-  /* Image + text: copy on the white left, image on the black right. */
+  /* Image + text: copy on the white left, image on the dark right. */
   body.overlay-mode .gallery-slide--negative .gallery-slide-content {
     grid-template-columns: 1fr 2fr !important;
   }
@@ -86,30 +168,46 @@
     justify-self: start !important;
     text-align: left !important;
     position: relative;
-    z-index: 2;
+    z-index: 3;
   }
 
-  /* The right-hand nav sits over the black strip: white titles. The site name
-     on the left stays dark because it is over the white area. The colour
-     transition matches the strip and image so the whole scene flips as one. */
+  /* The right-hand nav sits over the dark field: unselected titles are 30%
+     gray and the selected project is black. The site name on the left stays
+     dark because it is over the white area. The colors snap with the state. */
   body.overlay-mode:has(.project-section.open.has-negative) .header-right .nav-link,
   body.overlay-mode:has(.project-section.open.has-negative) .header-left .nav-link {
-    transition: color 0.5s ease !important;
+    transition: none !important;
   }
 
   body.overlay-mode:has(.project-section.open.has-negative) .header-right .nav-link {
-    color: #fff !important;
+    color: #4d4d4d !important;
   }
 
-  /* Hover and the current project keep the existing yellow accent. These
-     rules must come after the white one to win at equal importance. */
-  body.overlay-mode:has(.project-section.open.has-negative) .header-right .nav-link:hover,
+  body.overlay-mode:has(.project-section.open.has-negative) .header-right .nav-link:hover:not(.active) {
+    color: #000 !important;
+  }
+
   body.overlay-mode:has(.project-section.open.has-negative) .header-right .nav-link.active {
-    color: yellow !important;
+    color: #000 !important;
   }
 
-  /* If a very wide image pushes the black strip past the left name column,
-     flip the site name to white as well so it stays readable. */
+  /* Same state carried by a body class (set in overlay-router.js) so the nav
+     colors do not depend on :has() alone. */
+  body.overlay-mode.negative-scene .header-right .nav-link {
+    transition: none !important;
+    color: #4d4d4d !important;
+  }
+
+  body.overlay-mode.negative-scene .header-right .nav-link:hover:not(.active) {
+    color: #000 !important;
+  }
+
+  body.overlay-mode.negative-scene .header-right .nav-link.active {
+    color: #000 !important;
+  }
+
+  /* If a very wide image pushes the field past the left name column, flip the
+     site name to white as well so it stays readable. */
   body.overlay-mode:has(.project-section.open.has-negative.negative-covers-name) .header-left .nav-link {
     color: #fff !important;
   }
@@ -121,7 +219,7 @@
 
   /* Hover on the left half (the "previous" zone): show the original image and
      the normal white layout. The image/text columns do not move; the negative
-     layer and the slide's black field fade away together. */
+     overlay and the slide's field fade away together. */
   body.overlay-mode .project-section.has-negative.negative-hover-off .gallery-slide--negative.active .negative-bg,
   body.overlay-mode .project-section.has-negative.negative-hover-off .gallery-slide--negative.active .negative-overlay.negative-overlay-ready {
     opacity: 0;
@@ -146,7 +244,7 @@
   }
 
   /* The language toggle is centred at the bottom, so it can end up on either
-     side of the black strip. Difference blending keeps it legible on both. */
+     side of the field. Difference blending keeps it legible on both. */
   body.overlay-mode:has(.project-section.open.has-negative) .lang-toggle {
     color: #fff !important;
     mix-blend-mode: difference;

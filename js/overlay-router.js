@@ -1,7 +1,7 @@
 // Desktop overlay router: single dynamic landing page with a fading slitscan.
 // Feature flag: set OVERLAY_MODE = false to revert to the previous scroll-snap behavior.
 
-import { loadProject, reloadAllProjects } from './project-loader.js';
+import { loadProject, reloadAllProjects, ensureProjectNav } from './project-loader.js';
 import { loadMiscImages } from './misc-loader.js';
 
 const OVERLAY_MODE = true;
@@ -34,6 +34,8 @@ async function openSection(targetId) {
   const target = document.getElementById(targetId);
   if (!target) return;
 
+  await ensureProjectNav();
+
   if (activeId && activeId !== targetId) {
     const prev = document.getElementById(activeId);
     if (prev) prev.classList.remove('open');
@@ -42,6 +44,7 @@ async function openSection(targetId) {
   target.classList.add('open');
   activeId = targetId;
   setActiveNav(targetId);
+  document.body.classList.toggle('negative-scene', target.classList.contains('has-negative'));
 
   if (!document.body.classList.contains('has-overlay')) {
     document.body.classList.add('has-overlay');
@@ -56,6 +59,7 @@ function closeSection() {
     activeId = null;
   }
   document.body.classList.remove('has-overlay');
+  document.body.classList.remove('negative-scene');
   fadeSlitscan(true);
   setActiveNav('home');
 }
@@ -73,7 +77,7 @@ function initOverlayRouter() {
   if (!OVERLAY_MODE) return;
 
   applyMode();
-  setActiveNav('home');
+  ensureProjectNav().then(() => setActiveNav(activeId || 'home'));
 
   // Capture-phase so we run before navigation.js's bubble handler.
   document.addEventListener(

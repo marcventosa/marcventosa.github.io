@@ -1,6 +1,6 @@
 // Load misc.json and scatter images as a freely floating, overlapping collage
 
-import { getManifest, buildSrcset } from './image-helper.js';
+import { getManifest, getCrops, resolveImageSrc, buildSrcset } from './image-helper.js';
 
 const rand = (min, max) => Math.random() * (max - min) + min;
 
@@ -69,7 +69,7 @@ async function loadMiscImages() {
       if (!response.ok) return;
       const groups = await response.json();
 
-      const manifest = await getManifest();
+      const [manifest, crops] = await Promise.all([getManifest(), getCrops()]);
 
       section.innerHTML = '';
 
@@ -142,9 +142,22 @@ async function loadMiscImages() {
         img.decoding = 'async';
         img.loading = 'lazy';
 
+        // If a WebP candidate fails, retry the original instead of showing a
+        // broken-image icon.
+        img.addEventListener('error', () => {
+          if (!img.hasAttribute('srcset')) return;
+          const fallback = img.getAttribute('src');
+          img.removeAttribute('srcset');
+          img.removeAttribute('sizes');
+          if (!fallback) return;
+          img.removeAttribute('src');
+          img.src = fallback;
+        });
+
         // Respect natural proportions, capping overly vertical images.
         const firstImg = group.images && group.images[0];
-        const entry = firstImg && firstImg.src ? manifest[firstImg.src] : null;
+        const firstSrc = firstImg && firstImg.src ? resolveImageSrc(firstImg.src, crops) : null;
+        const entry = firstSrc ? manifest[firstSrc] : null;
         setPlaceholderAspect(img, entry);
 
         galleryDiv.appendChild(img);
@@ -190,20 +203,22 @@ async function loadMiscImages() {
             newImg.classList.add('bw');
           }
 
+          const resolvedSrc = resolveImageSrc(imgData.src, crops);
+
           newImg.onload = () => {
             img.src = newImg.src;
             img.className = newImg.className;
             img.alt = group.project || group.caption || '';
             img.style.filter = miscImageFilter(imgData);
             fitImage(img);
-            const srcset = buildSrcset(manifest, imgData.src);
+            const srcset = buildSrcset(manifest, resolvedSrc);
             if (srcset) {
               img.srcset = srcset;
               img.sizes = MISC_SIZES;
             }
           };
 
-          newImg.src = imgData.src;
+          newImg.src = resolvedSrc;
         };
 
         renderImage();

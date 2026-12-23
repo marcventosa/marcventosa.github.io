@@ -156,6 +156,25 @@
     "label": "INTRAMURS"
   },
   {
+    "id": "ZIG-ZAM",
+    "mobileLayout": {
+      "textPosition": "below",
+      "imageAspect": "landscape",
+      "columnCount": 1
+    },
+    "gallery": [
+      {
+        "src": "images/ZIG-ZAM/emplaçament.png",
+        "alt": "emplaçament.png",
+        "negative": true,
+        "negativeColor": true,
+        "imageHeight": 100,
+        "textSide": "left",
+        "text": "text1"
+      }
+    ]
+  },
+  {
     "id": "refact",
     "mobileLayout": {
       "textPosition": "below",
@@ -302,14 +321,5 @@
       }
     ],
     "label": "PAUHAUS"
-  },
-  {
-    "id": "ZIG-ZAM",
-    "mobileLayout": {
-      "textPosition": "below",
-      "imageAspect": "landscape",
-      "columnCount": 1
-    },
-    "gallery": []
   }
 ]

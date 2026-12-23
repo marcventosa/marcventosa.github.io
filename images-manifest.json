@@ -1460,5 +1460,73 @@
         "w": 1754
       }
     ]
+  },
+  "images/neoenvelat/andami-1.png": {
+    "w": 709,
+    "h": 483,
+    "variants": [
+      {
+        "src": "images/neoenvelat/andami-1@480w.webp",
+        "w": 480
+      },
+      {
+        "src": "images/neoenvelat/andami-1@709w.webp",
+        "w": 709
+      }
+    ]
+  },
+  "images/neoenvelat/retall-envelats.png": {
+    "w": 355,
+    "h": 432,
+    "variants": [
+      {
+        "src": "images/neoenvelat/retall-envelats@355w.webp",
+        "w": 355
+      }
+    ]
+  },
+  "images/ZIG-ZAM/emplaçament.png": {
+    "w": 6623,
+    "h": 4678,
+    "variants": [
+      {
+        "src": "images/ZIG-ZAM/emplaçament@480w.webp",
+        "w": 480
+      },
+      {
+        "src": "images/ZIG-ZAM/emplaçament@800w.webp",
+        "w": 800
+      },
+      {
+        "src": "images/ZIG-ZAM/emplaçament@1200w.webp",
+        "w": 1200
+      },
+      {
+        "src": "images/ZIG-ZAM/emplaçament@1800w.webp",
+        "w": 1800
+      }
+    ]
+  },
+  "images/ZIG-ZAM/crops/emplaçament.png": {
+    "w": 3217,
+    "h": 4678,
+    "variants": [
+      {
+        "src": "images/ZIG-ZAM/crops/emplaçament@480w.webp",
+        "w": 480
+      },
+      {
+        "src": "images/ZIG-ZAM/crops/emplaçament@800w.webp",
+        "w": 800
+      },
+      {
+        "src": "images/ZIG-ZAM/crops/emplaçament@1200w.webp",
+        "w": 1200
+      },
+      {
+        "src": "images/ZIG-ZAM/crops/emplaçament@1800w.webp",
+        "w": 1800
+      }
+    ]
   }
 }

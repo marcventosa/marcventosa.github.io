@@ -40,7 +40,7 @@
             <button id="btn-add-imgtext">+ Image+text</button>
           </div>
         </div>
-        <p class="hint">Use ↑/↓ to reorder. ✎ = edit raw JSON. Text is edited in the Fragments panel (right); link an image to a fragment with the dropdown on each card.</p>
+        <p class="hint">Use ↑/↓ to reorder. ✎ = edit raw JSON. Text is edited in the Fragments panel (right); link an image to a fragment with the dropdown on each card. A <strong>caption</strong> is a separate short line under the image (CA + optional EN), not a text fragment.</p>
         <ul id="gallery-list"></ul>
       </section>
     </main>
@@ -67,11 +67,24 @@
         <ul id="library-list"></ul>
       </section>
 
+      <section class="panel" id="pdfs-panel">
+        <div class="panel-head">
+          <h2>PDF sources <small>(private)</small></h2>
+          <div class="row">
+            <button id="btn-upload-pdf">Upload PDF(s)</button>
+            <button id="btn-convert-pdfs">Convert all</button>
+          </div>
+        </div>
+        <p class="hint">PDFs live in <code>pdfs/&lt;project&gt;/</code> (gitignored, never published). Each page becomes a PNG in <code>images/</code>: 1 page → <code>nom.png</code>, N pages → <code>nom-1.png</code>, <code>nom-2.png</code>… Updating a PDF replaces the same PNGs, so gallery links stay valid.</p>
+        <ul id="pdf-list"></ul>
+      </section>
+
       <div id="orphans"></div>
     </aside>
   </div>
 
-  <input type="file" id="file-input" multiple accept="image/*" hidden>
+  <input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.avif,image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/avif" hidden>
+  <input type="file" id="pdf-input" multiple accept=".pdf,application/pdf" hidden>
 
   <div id="glossary-modal" class="modal hidden">
     <div class="modal-panel">
@@ -107,6 +120,43 @@
       <div class="modal-actions">
         <button id="confirm-cancel">Cancel</button>
         <button id="confirm-ok" class="primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="crop-modal" class="modal hidden">
+    <div class="modal-panel crop-panel">
+      <div class="modal-head">
+        <h2>Crop image <small>(original kept)</small></h2>
+        <button id="crop-close" title="Close">✕</button>
+      </div>
+      <p id="crop-info" class="hint"></p>
+      <div id="crop-stage-wrap">
+        <div id="crop-stage">
+          <img id="crop-img" alt="">
+          <div id="crop-box">
+            <span class="crop-handle" data-handle="nw"></span>
+            <span class="crop-handle" data-handle="n"></span>
+            <span class="crop-handle" data-handle="ne"></span>
+            <span class="crop-handle" data-handle="e"></span>
+            <span class="crop-handle" data-handle="se"></span>
+            <span class="crop-handle" data-handle="s"></span>
+            <span class="crop-handle" data-handle="sw"></span>
+            <span class="crop-handle" data-handle="w"></span>
+          </div>
+        </div>
+      </div>
+      <div class="crop-fields">
+        <label>Left % <input id="crop-left" type="number" min="0" max="98" step="0.1"></label>
+        <label>Right % <input id="crop-right" type="number" min="0" max="98" step="0.1"></label>
+        <label>Top % <input id="crop-top" type="number" min="0" max="98" step="0.1"></label>
+        <label>Bottom % <input id="crop-bottom" type="number" min="0" max="98" step="0.1"></label>
+      </div>
+      <p class="hint">Drag the rectangle or its handles, or type the margins. The original file stays untouched; the site uses the cropped copy.</p>
+      <div class="modal-actions crop-actions">
+        <button id="crop-remove">Remove crop</button>
+        <button id="crop-cancel">Cancel</button>
+        <button id="crop-apply" class="primary">Apply crop</button>
       </div>
     </div>
   </div>

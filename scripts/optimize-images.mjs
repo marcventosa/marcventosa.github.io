@@ -1,5 +1,6 @@
 // Optimize images: generate responsive WebP variants + a manifest for the loaders.
-// Usage: node scripts/optimize-images.mjs
+// Usage: node scripts/optimize-images.mjs              (all images, rebuild manifest)
+//        node scripts/optimize-images.mjs <file> ...  (only those files, merge into manifest)
 
 import sharp from 'sharp';
 import { promises as fs } from 'fs';
@@ -36,9 +37,29 @@ function toPosix(p) {
   return p.split(path.sep).join('/');
 }
 
+async function readManifest() {
+  try {
+    return JSON.parse(await fs.readFile(MANIFEST_PATH, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 async function main() {
-  const files = await walk(IMAGES_DIR);
-  const manifest = {};
+  const requested = process.argv.slice(2);
+  const targeted = requested.length > 0;
+  const candidates = targeted
+    ? requested.map((p) => path.resolve(ROOT, p))
+    : await walk(IMAGES_DIR);
+  const files = candidates.filter((file) => EXT_RE.test(file) && !VARIANT_RE.test(file));
+  if (!files.length) {
+    console.log('No matching PNG/JPG files to optimize.');
+    return;
+  }
+
+  // Targeted runs keep the rest of the manifest (fast admin uploads); full runs
+  // rebuild it so removed images/variants are dropped.
+  const manifest = targeted ? await readManifest() : {};
   let variantCount = 0;
   let imageCount = 0;
 

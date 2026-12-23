@@ -5,6 +5,10 @@
   display: none;
 }
 
+.mobile-project-bar {
+  display: none;
+}
+
 .mobile-hidden-project,
 .project-section.mobile-hidden-project,
 .profile-section.mobile-hidden-project,
@@ -18,6 +22,62 @@
     --viewport-height: 100dvh;
     /* Shared side gutter for the profile content and the landing nav/aux texts. */
     --mobile-gutter: 2rem;
+  }
+
+  /* Project/misc view replaces the landing with a persistent minimal bar. */
+  body.mobile-project-view #home {
+    display: none !important;
+  }
+
+  body.mobile-project-view .mobile-project-bar {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: calc(0.9rem + env(safe-area-inset-top, 0px)) var(--mobile-gutter) 0;
+    box-sizing: border-box;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    color: #fff;
+  }
+
+  .mobile-project-bar .mobile-back,
+  .mobile-project-bar .mobile-project-title {
+    font-family: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: clamp(0.72rem, 2.8vw, 0.86rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: inherit;
+  }
+
+  .mobile-project-bar .mobile-back {
+    pointer-events: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.35rem 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-project-bar .mobile-project-title {
+    pointer-events: none;
+    text-align: right;
+    padding: 0.35rem 0;
+    opacity: 0.9;
+  }
+
+  body.mobile-profile-open .mobile-project-bar {
+    display: none !important;
   }
 
   .main-header {
@@ -258,6 +318,25 @@
     color: yellow !important;
   }
 
+  /* Short staggered fade when the landing returns (links live inside #home). */
+  .landing-active .landing-nav-link {
+    animation: mobile-nav-fade 280ms ease-out both;
+  }
+  .landing-active .landing-name-link { animation-delay: 0ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(1) { animation-delay: 25ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(2) { animation-delay: 50ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(3) { animation-delay: 75ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(4) { animation-delay: 100ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(5) { animation-delay: 125ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(6) { animation-delay: 150ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(7) { animation-delay: 175ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(8) { animation-delay: 200ms; }
+  .landing-active .landing-nav-links .landing-nav-link:nth-child(9) { animation-delay: 225ms; }
+  @keyframes mobile-nav-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   a.nav-link.mobile-nav-link {
     display: none !important;
   }
@@ -284,6 +363,7 @@
     overflow: visible;
     position: relative;
     padding: 0;
+    touch-action: pan-y;
   }
 
   .gallery-slide {
@@ -297,6 +377,38 @@
     justify-content: flex-start;
     padding: 0.25rem 1rem !important;
     box-sizing: border-box;
+    touch-action: pan-y;
+  }
+
+  /* Short entry transitions: the outgoing slide is hidden immediately, the
+     incoming one settles in place. Direction follows next/prev navigation. */
+  .gallery-slide.active[data-enter="next"] {
+    animation: mobile-slide-next 220ms ease-out;
+  }
+  .gallery-slide.active[data-enter="prev"] {
+    animation: mobile-slide-prev 220ms ease-out;
+  }
+  /* Negative slides blend with the section field; keep their slide free of
+     transform/opacity stacking contexts (the section itself still fades in). */
+  .gallery-slide--negative.active[data-enter] {
+    animation: none !important;
+  }
+  .project-section.mobile-active-project,
+  #misc-section.mobile-active-project {
+    animation: mobile-section-in 220ms ease-out;
+  }
+
+  @keyframes mobile-slide-next {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes mobile-slide-prev {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes mobile-section-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   .gallery-slide:not(.active) {
@@ -320,6 +432,17 @@
     object-position: center !important;
     display: block;
     margin: 0 auto;
+  }
+
+  .gallery-figure {
+    width: 100%;
+    max-width: 100%;
+    gap: 0.3rem;
+  }
+
+  .gallery-caption {
+    font-size: 11px;
+    text-align: left;
   }
 
   .gallery-slide-text-below {
@@ -390,15 +513,15 @@
     inset: 0;
     background: linear-gradient(
       to right,
-      rgba(255, 255, 255, 0.97) 0%,
-      rgba(255, 255, 255, 0.94) 52%,
-      rgba(255, 255, 255, 0.9) 66%,
-      rgba(255, 255, 255, 0.55) 82%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.93) 60%,
+      rgba(255, 255, 255, 0.86) 75%,
+      rgba(255, 255, 255, 0.5) 88%,
       rgba(255, 255, 255, 0) 100%
     );
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.5s ease;
+    transition: opacity 0.35s ease;
   }
 
   .gallery-slide--portrait.mobile-text-revealed .gallery-slide-media::after {
@@ -416,8 +539,8 @@
     left: 0 !important;
     right: auto !important;
     bottom: 0 !important;
-    width: 70% !important;
-    max-width: 70% !important;
+    width: 82% !important;
+    max-width: 82% !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -429,59 +552,77 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-end !important;
-    gap: 0.4rem !important;
+    gap: 0.45rem !important;
     text-align: left !important;
     margin: 0 !important;
-    padding: 0.85rem !important;
+    padding: 0.9rem !important;
     opacity: 0;
+    transform: translateY(6px);
     pointer-events: none;
-    transition: opacity 0.5s ease;
+    transition: opacity 0.35s ease, transform 0.35s ease;
   }
 
   .gallery-slide--portrait.mobile-text-revealed .gallery-side-copy {
     opacity: 1;
+    transform: translateY(0);
     pointer-events: auto;
   }
 
-  /* Typography ported from the desktop side-by-side layout (layout.css).
-     Title and subtitle are boxed to the same left column as the body copy
-     (typography.css forces .gallery-text to 75%), so the whole fragment shares
-     one justified left edge. The title keeps its 0.96 scale transform, so its
-     width is pre-divided to land on the same visual right edge. */
+  /* Only for unusually long copy: keep it under the back bar and let it
+     scroll, instead of growing above the viewport. */
+  .gallery-slide--portrait .gallery-side-copy.copy-scroll {
+    justify-content: flex-start !important;
+    max-height: var(--copy-max-height, 70vh) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Typography for the overlaid copy: slightly larger, ragged-right and
+     comfortable to read on a phone. The title keeps its 0.96 scale transform,
+     so its width is pre-divided to land on the same visual right edge. */
   .gallery-slide--portrait .gallery-side-copy .gallery-text-title {
     display: block !important;
-    width: calc(75% / 0.96) !important;
-    font-size: 0.85rem !important;
+    width: calc(90% / 0.96) !important;
+    font-size: 13px !important;
     font-weight: 700 !important;
-    line-height: 1.2 !important;
-    margin: 0 0 0.1rem !important;
-    text-align: justify !important;
+    line-height: 1.25 !important;
+    margin: 0 0 0.15rem !important;
+    text-align: left !important;
     text-transform: uppercase !important;
     letter-spacing: 0.02em !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle {
     display: block !important;
-    width: 75% !important;
-    font-size: 0.72rem !important;
-    line-height: 1.35 !important;
+    width: 90% !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
     letter-spacing: 0 !important;
     font-weight: 700 !important;
     color: inherit !important;
-    text-align: justify !important;
+    text-align: left !important;
     margin: 0 !important;
     white-space: pre-wrap !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text {
     display: block !important;
-    font-size: 0.72rem !important;
-    line-height: 1.35 !important;
-    color: #888 !important;
+    width: 90% !important;
+    font-size: 12px !important;
+    line-height: 1.42 !important;
+    color: #444 !important;
     font-weight: 700 !important;
-    text-align: justify !important;
-    margin: 1.2rem 0 0.6rem !important;
+    text-align: left !important;
+    margin: 1rem 0 0.5rem !important;
     white-space: pre-wrap !important;
+  }
+
+  .gallery-slide--portrait .gallery-side-copy .gallery-text strong,
+  .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle strong,
+  .gallery-slide--portrait .gallery-side-copy .gallery-text-title strong {
+    font-weight: 900 !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-columns {
@@ -679,5 +820,19 @@
 
   .profile-column:last-child {
     grid-column: 1 !important;
+  }
+}
+
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  .gallery-slide.active[data-enter],
+  .project-section.mobile-active-project,
+  #misc-section.mobile-active-project,
+  .landing-active .landing-nav-link {
+    animation: none !important;
+  }
+
+  .gallery-slide--portrait .gallery-slide-media::after,
+  .gallery-slide--portrait .gallery-side-copy {
+    transition: none !important;
   }
 }

@@ -1,14 +1,14 @@
 .gallery-text-title {
-  font-family: 'BDO Grotesk';
-  font-weight: 600;
-  font-size: 1.1rem;
-  text-align: center;
-  margin-bottom: 0em;
-  margin-top: 0.2em;
-  letter-spacing: 0.01em;
+  font-family: var(--font-family-sans);
+  font-weight: 400;
+  font-size: 1rem;
+  text-align: left;
+  margin-bottom: 0;
+  margin-top: 0;
+  letter-spacing: var(--type-tracking);
+  line-height: var(--type-leading-snug);
+  text-transform: var(--title-case);
   display: block;
-  transform: scaleX(0.96);
-  transform-origin: center;
 }
 
 /* Typography - Font definitions and text styles */
@@ -107,9 +107,24 @@
 
 /* Font Variables */
 :root {
+    /* Single Swiss-style family: BDO Grotesk (already in the repo). */
     --font-family-sans: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    --font-family-mono: "Monument Grotesk Mono Variable", Monaco, Menlo, Consolas, "Courier New", monospace;
-    
+    --font-family-mono: var(--font-family-sans);
+
+    /* Case control for navigation and project titles.
+       Change to `uppercase` to restore the previous all-caps look. */
+    --title-case: lowercase;
+
+    /* One clean type scale: display / lead / body / small. */
+    --type-display: 2.75rem;
+    --type-lead: 1.75rem;
+    --type-body: 1.125rem;
+    --type-small: 0.875rem;
+    --type-tracking: -0.0075em;
+    --type-leading-tight: 1.1;
+    --type-leading-snug: 1.2;
+    --type-leading-body: 1.35;
+
     /* Font sizes matching original */
     --font-size-xs: 0.75rem;
     --font-size-sm: 0.875rem;
@@ -118,93 +133,88 @@
     --font-size-xl: 1.2rem;
     --font-size-2xl: 1.5rem;
     --font-size-3xl: 2rem;
-    
-    /* Font weights matching original */
-    --font-weight-light: 300;
+
+    /* One weight does the work; strong text gets a subtle 500. */
+    --font-weight-light: 400;
     --font-weight-normal: 400;
     --font-weight-medium: 500;
-    --font-weight-semibold: 550;
-    --font-weight-bold: 700;
-    
+    --font-weight-semibold: 500;
+    --font-weight-bold: 500;
+
     /* Line heights */
     --line-height-tight: 1.1;
     --line-height-normal: 1.2;
-    --line-height-relaxed: 1.4;
-    --line-height-loose: 1.6;
-    
+    --line-height-relaxed: 1.35;
+    --line-height-loose: 1.45;
+
     /* Letter spacing */
-    --letter-spacing-tight: -0.025em;
+    --letter-spacing-tight: var(--type-tracking);
     --letter-spacing-normal: 0em;
-    --letter-spacing-wide: 0.025em;
+    --letter-spacing-wide: 0.02em;
 }
 
 /* Base Typography */
 body {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
+    font-weight: 400;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
     color: var(--text-primary);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
 }
 
 /* Headings */
 h1 {
     font-family: var(--font-family-sans);
     font-style: normal;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-xl);
-    line-height: var(--line-height-normal);
+    font-weight: 400;
+    font-size: var(--type-display);
+    line-height: var(--type-leading-tight);
     color: var(--text-primary);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 0.5;
+    letter-spacing: var(--type-tracking);
 }
 
 h2 {
     font-family: var(--font-family-sans);
     font-style: normal;
-    font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-lg);
-    line-height: var(--line-height-normal);
+    font-weight: 400;
+    font-size: var(--type-lead);
+    line-height: var(--type-leading-snug);
     color: var(--text-secondary);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 0.5;
+    letter-spacing: var(--type-tracking);
 }
 
 h3 {
-    font-family: "Monument Grotesk Semi Mono", Monaco, Menlo, Consolas, "Courier New", monospace;
-    font-size: 1.05em;/*increased from var(--font-size-base) */
-    font-weight: 700; /* Set to 500 as requested */
+    font-family: var(--font-family-sans);
+    font-size: var(--type-small);
+    font-weight: 500;
     color: var(--text-primary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
-    padding-top: 0.5em;
-    padding-bottom: 0.5em;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
+    padding-top: 0;
+    padding-bottom: 0;
     text-align: left;
+    text-transform: var(--title-case);
 }
 
 h4, h5, h6 {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-weight: 500;
     color: var(--text-primary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
 }
 
 /* Paragraphs */
 p {
-    font-family: var(--font-family-mono);
-    font-size: 0.8rem;
-    font-weight: var(--font-weight-normal);
+    font-family: var(--font-family-sans);
+    font-size: 0.9rem;
+    font-weight: 400;
     color: var(--text-tertiary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
-    text-align: justify;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
+    text-align: left;
     margin-bottom: var(--spacing-sm);
 }
 
@@ -247,13 +257,12 @@ p a {
 
 /* Captions */
 .caption {
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-light);
+    font-family: var(--font-family-sans);
+    font-size: var(--type-small);
+    font-weight: 400;
     color: var(--text-primary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
     display: block;
     margin-top: var(--spacing-sm);
 }
@@ -265,78 +274,69 @@ p a {
 
 /* Special Text Styles */
 .intro-text {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-light);
+    font-weight: 400;
     color: var(--text-primary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
     text-align: center;
 }
 
 .site-title {
     font-family: var(--font-family-sans);
     font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 400;
     color: var(--text-secondary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 0.5;
-    transform: scaleX(0.96);
-    transform-origin: left center;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
+    text-transform: var(--title-case);
 }
 
 .nav-menu {
     font-family: var(--font-family-sans);
     font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 400;
     color: var(--text-secondary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 0.5;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
     text-align: right;
-    transform: scaleX(0.96);
-    transform-origin: right center;
+    text-transform: var(--title-case);
 }
 
 header .nav-menu {
     font-family: var(--font-family-sans);
-    font-weight: 800;
+    font-weight: 400;
 }
 
 .project-title {
     font-family: var(--font-family-sans);
     font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
+    font-weight: 400;
     color: var(--text-secondary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 0.5;
+    line-height: var(--type-leading-snug);
+    letter-spacing: var(--type-tracking);
+    text-transform: var(--title-case);
     margin-bottom: var(--spacing-sm);
-    transform: scaleX(0.96);
-    transform-origin: left center;
 }
 
 .project-description {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: var(--font-size-base);
-    font-weight: var(--font-weight-light);
+    font-weight: 400;
     color: var(--text-primary);
-    line-height: var(--line-height-relaxed);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
     margin-bottom: var(--spacing-md);
 }
 
 .project-details {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-light);
+    font-weight: 400;
     color: var(--text-tertiary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
 }
 
 .project-details span {
@@ -348,9 +348,11 @@ header .nav-menu {
 .nav-link {
     color: #222;
     text-decoration: none;
-    font-family: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: var(--font-family-sans);
     font-size: 1.2rem;
-    font-weight: 700;
+    font-weight: 400;
+    letter-spacing: var(--type-tracking);
+    text-transform: var(--title-case);
     transition: color 0.3s ease;
 }
 
@@ -362,7 +364,7 @@ header .nav-menu {
 
 .nav-link.active {
     color: #000;
-    font-weight: bold;
+    font-weight: 500;
 }
 
 /* Responsive scaling for the header: name (left) + nav titles (right).
@@ -395,14 +397,12 @@ header .nav-menu {
 }
 
 .gallery-text-bold {
-  font-family: 'BDO Grotesk';
-  font-weight: 700;
+  font-family: var(--font-family-sans);
+  font-weight: 500;
   font-size: 1.1rem;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--type-tracking);
   margin-right: 0.25em;
   display: inline;
-  transform: scaleX(0.96);
-  transform-origin: left center;
 }
 
 /* Responsive Typography */
@@ -411,6 +411,10 @@ header .nav-menu {
         --font-size-base: 0.8rem;
         --font-size-lg: 1rem;
         --font-size-xl: 1.1rem;
+        --type-display: 2rem;
+        --type-lead: 1.25rem;
+        --type-body: 1rem;
+        --type-small: 0.875rem;
     }
     
     h1, .site-title, .nav-menu {
@@ -451,21 +455,28 @@ header .nav-menu {
     }
 }
 
-/* Update titles and navigation menu to use the BDO Grotesk font */
+/* Single family across titles and navigation */
 .title, .navigation-menu {
     font-family: var(--font-family-sans);
-    font-weight: 800;
+    font-weight: 400;
 }
 
 header .header-left, header .site-title {
     font-family: var(--font-family-sans);
-    font-weight: 800;
+    font-weight: 400;
+}
+
+.header-left .site-title .nav-link,
+.header-right .nav-menu,
+.header-right .nav-menu .nav-link {
+    text-transform: var(--title-case);
+    letter-spacing: var(--type-tracking);
 }
 
 /* Navigation Menu Typography */
 .nav-menu {
     font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
+    font-weight: 400;
     color: var(--text-secondary);
     text-decoration: none;
     transition: color 0.3s ease;
@@ -477,7 +488,7 @@ header .header-left, header .site-title {
 
 .nav-menu.active {
     color: var(--text-quaternary);
-    font-weight: var(--font-weight-bold);
+    font-weight: 500;
 }
 
 #slitscan-overlay {
@@ -495,10 +506,10 @@ header .header-left, header .site-title {
     }
 #slitscan-overlay-text {
     color: #2e2e2e;
-    font-family: "Monument Grotesk Mono Variable", "Monument Grotesk Mono" !important;
+    font-family: var(--font-family-sans) !important;
     font-size: 0.8rem;
     font-weight: 400;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--type-tracking);
     text-align: center;
     text-transform: lowercase;
     opacity: 0.85;
@@ -521,10 +532,10 @@ header .header-left, header .site-title {
     left: 50%;
     transform: translateX(-50%);
     z-index: 3000;
-    font-family: "Monument Grotesk Mono Variable", "Monument Grotesk Mono", monospace;
+    font-family: var(--font-family-sans);
     font-size: 0.7rem;
     font-weight: 400;
-    letter-spacing: 0.04em;
+    letter-spacing: var(--type-tracking);
     color: #2e2e2e;
     opacity: 0.85;
     background: transparent;
@@ -580,18 +591,22 @@ header .header-left, header .site-title {
     align-items: center;
     height: 100%;
     text-align: center;
-    font-family: var(--font-family-light); /* Use a different font for light style */
+    font-family: var(--font-family-sans);
 }
 
 .intro-text {
-    font-size: 1.5rem; /* Reduced font size */
+    font-size: 1.5rem;
     color: white;
-    font-family: var(--font-family-light); /* Apply light font style */
+    font-family: var(--font-family-sans);
+    font-weight: 400;
 }
 
 .gallery-text {
-    font-size: 0.95rem! important; 
-    width: 75%! important; /* Ensure text does not overflow */
+    font-family: var(--font-family-sans);
+    font-size: 0.9rem;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
+    text-align: left;
 }
 
 #trajectoria-list span {
@@ -657,7 +672,7 @@ header .header-left, header .site-title {
 
 .trajectoria-item strong {
     display: block;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.25;
     margin-bottom: 0.04em;
 }
@@ -669,13 +684,12 @@ header .header-left, header .site-title {
 
 /* Registres */
 .registre-item {
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-sans);
     font-size: 0.8rem;
-    font-weight: var(--font-weight-normal);
+    font-weight: 400;
     color: var(--text-tertiary);
-    line-height: var(--line-height-normal);
-    letter-spacing: var(--letter-spacing-normal);
-    font-variation-settings: 'slnt' 0, 'MONO' 1;
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking);
     text-align: left;
     margin-bottom: 0.55rem;
     transition: color 0.2s;

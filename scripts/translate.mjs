@@ -292,26 +292,30 @@ async function walk(dir) {
   return files;
 }
 
-// Translate text while protecting $italic$ spans (translated separately, then
-// restored).
-async function translateWithItalics(text) {
-  const italics = [];
-  const protectedText = text.replace(/\$([^$]+)\$/g, (_, inner) => {
-    italics.push(inner);
-    return `⟦${italics.length - 1}⟧`;
+// Translate text while protecting formatted spans: $italic$, **bold** and
+// __underline__. Each span is translated separately and the markers restored;
+// nested formatting is handled recursively.
+async function translateFormatted(text) {
+  const tokens = [];
+  const re = /\*\*([^*]+)\*\*|\$([^$]+)\$|__([^_]+)__/g;
+  const protectedText = text.replace(re, (_match, bold, italic, underline) => {
+    const open = bold != null ? '**' : italic != null ? '$' : '__';
+    tokens.push({ open, inner: bold ?? italic ?? underline });
+    return `⟦${tokens.length - 1}⟧`;
   });
 
-  let out = await translateOne(protectedText);
+  const out = await translateOne(protectedText);
   await sleep(DELAY);
   if (out == null) return null;
 
-  for (let i = 0; i < italics.length; i++) {
-    const it = await translateOne(italics[i]);
-    await sleep(DELAY);
-    if (it == null) return null;
-    out = out.replace(new RegExp(`⟦${i}⟧`), `$${it}$`);
+  let restored = out;
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const inner = await translateFormatted(token.inner);
+    if (inner == null) return null;
+    restored = restored.replace(new RegExp(`⟦${i}⟧`), `${token.open}${inner}${token.open}`);
   }
-  return out;
+  return restored;
 }
 
 // Translate a block's translatable text, preserving the untranslatable parts:
@@ -344,9 +348,9 @@ async function translateBlock(block, cache) {
   workshop = (headerLines[0] || '').trim();
   purpose = headerLines.slice(1).join('\n').trim();
 
-  const translatedPurpose = purpose ? await translateWithItalics(purpose) : '';
+  const translatedPurpose = purpose ? await translateFormatted(purpose) : '';
   if (translatedPurpose == null) return null;
-  const translatedBody = body ? await translateWithItalics(body) : '';
+  const translatedBody = body ? await translateFormatted(body) : '';
   if (translatedBody == null) return null;
 
   const newHeader = [title, workshop, translatedPurpose].filter(Boolean).join('\n');

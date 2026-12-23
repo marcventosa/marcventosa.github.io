@@ -41,7 +41,9 @@ class CargoSlitScan {
     
     // Performance optimizations
     this.lastFrameTime = 0;
-    this.frameRate = 1000 / 300; 
+    this.frameRate = 1000 / 300;
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._animate = null; 
     
     // Initialize canvas and context
     this.initCanvas();
@@ -211,30 +213,38 @@ class CargoSlitScan {
   startAnimation() {
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
+      this.animationId = null;
     }
-    // Pause animation when tab is not visible
+    // Reduced motion: draw one static frame and never start the loop.
+    if (this.reducedMotion) {
+      requestAnimationFrame((t) => this.render(t));
+      return;
+    }
+    // Pause the loop when the tab is hidden or the canvas is out of view.
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        this.isPaused = true;
-      } else {
-        this.isPaused = false;
-      }
+      if (document.hidden) this.pause();
+      else if (this.isVisible) this.resume();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     this.removeVisibilityListener = () => document.removeEventListener('visibilitychange', onVisibilityChange);
-    const animate = (currentTime) => {
-      // Frame rate limiting for performance
+
+    this._animate = (currentTime) => {
+      this.animationId = null;
+      if (!this.isVisible || this.isPaused) return;
       if (currentTime - this.lastFrameTime >= this.frameRate) {
-        if (this.isVisible && !this.isPaused) {
-          this.render(currentTime);
-        }
+        this.render(currentTime);
         this.lastFrameTime = currentTime;
       }
-      
-      this.animationId = requestAnimationFrame(animate);
+      this.animationId = requestAnimationFrame(this._animate);
     };
-    
-    this.animationId = requestAnimationFrame(animate);
+    this.resumeAnimation();
+  }
+
+  resumeAnimation() {
+    if (this.reducedMotion) return;
+    if (!this.isVisible || this.isPaused || this.animationId || !this._animate) return;
+    this.lastFrameTime = 0;
+    this.animationId = requestAnimationFrame(this._animate);
   }
 
   render(currentTime) {
@@ -364,14 +374,25 @@ class CargoSlitScan {
     if (this.canvas) {
       this.canvas.style.opacity = visible ? '1' : '0';
     }
+    if (visible) {
+      this.resumeAnimation();
+    } else if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
   }
 
   pause() {
     this.isPaused = true;
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
   }
 
   resume() {
     this.isPaused = false;
+    this.resumeAnimation();
   }
 
   isPausedState() {

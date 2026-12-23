@@ -1,0 +1,14 @@
+{
+  "images/ZIG-ZAM/emplaçament.png": {
+    "source": "images/ZIG-ZAM/emplaçament.png",
+    "output": "images/ZIG-ZAM/crops/emplaçament.png",
+    "crop": {
+      "x": 0.2313128457779752,
+      "y": 0,
+      "w": 0.4856842870411502,
+      "h": 1
+    },
+    "width": 3217,
+    "height": 4678
+  }
+}

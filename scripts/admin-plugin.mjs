@@ -6,6 +6,16 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { spawn } from 'child_process';
+import { convertPdf, pruneMissingPdfs } from './pdf-convert.mjs';
+import {
+  cropOutputFor,
+  generateCrop,
+  isCropSupported,
+  normalizeCrop,
+  readCrops,
+  removeOutputFile,
+  writeCrops
+} from './crop-image.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -15,6 +25,8 @@ const PUBLIC_PROJECTS_PATH = path.join(PUBLIC_DIR, 'projects.json');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const GLOSSARY_PATH = path.join(ROOT, 'glossary.json');
 const IMAGES_DIR = path.join(ROOT, 'images');
+const PDFS_DIR = path.join(ROOT, 'pdfs');
+const PDF_STATE_PATH = path.join(PDFS_DIR, '.pdf-state.json');
 const OPTIMIZE_SCRIPT = path.join(ROOT, 'scripts', 'optimize-images.mjs');
 const TRANSLATE_SCRIPT = path.join(ROOT, 'scripts', 'translate.mjs');
 const MIGRATE_SCRIPT = path.join(ROOT, 'scripts', 'migrate-inline-text.mjs');
@@ -40,6 +52,9 @@ const writeProjects = async (projects) => {
   await writeJson(PUBLIC_PROJECTS_PATH, projects);
 };
 
+const writeManifest = (manifest) =>
+  fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
+
 const readBody = (req) =>
   new Promise((resolve, reject) => {
     const chunks = [];
@@ -62,9 +77,9 @@ const sendJson = (res, status, data) => {
 };
 
 // Run a Node script in the repo root; resolve with its exit code + output.
-const runNode = (scriptPath) =>
+const runNode = (scriptPath, args = []) =>
   new Promise((resolve) => {
-    const child = spawn(process.execPath, [scriptPath], { cwd: ROOT, stdio: 'pipe' });
+    const child = spawn(process.execPath, [scriptPath, ...args], { cwd: ROOT, stdio: 'pipe' });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => (out += d.toString()));
@@ -133,6 +148,30 @@ async function listImages(projectId) {
     .sort();
 }
 
+async function listPdfs(projectId) {
+  const dir = path.join(PDFS_DIR, projectId);
+  const out = [];
+  const walk = async (current, prefix) => {
+    let entries = [];
+    try {
+      entries = await fs.readdir(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        await walk(path.join(current, e.name), prefix ? `${prefix}/${e.name}` : e.name);
+      } else if (e.isFile() && /\.pdf$/i.test(e.name)) {
+        const name = prefix ? `${prefix}/${e.name}` : e.name;
+        out.push({ name, key: `${projectId}/${name}` });
+      }
+    }
+  };
+  await walk(dir, '');
+  out.sort((a, b) => a.name.localeCompare(b.name));
+  return out;
+}
+
 async function listFolders() {
   let entries = [];
   try {
@@ -146,11 +185,19 @@ async function listFolders() {
 async function buildState() {
   const projects = await readJson(PROJECTS_PATH, []);
   const manifest = await readJson(MANIFEST_PATH, {});
+  const pdfState = await readJson(PDF_STATE_PATH, {});
+  const crops = await readCrops();
   const fragments = {};
   const images = {};
+  const pdfs = {};
   for (const p of projects) {
     fragments[p.id] = await readFragments(p.id);
     images[p.id] = await listImages(p.id);
+    const list = await listPdfs(p.id);
+    pdfs[p.id] = list.map((pdf) => ({
+      ...pdf,
+      outputs: pdfState[pdf.key]?.outputs || []
+    }));
   }
   const known = new Set(projects.map((p) => p.id));
   const orphans = [];
@@ -158,7 +205,7 @@ async function buildState() {
     if (folder === 'misc' || known.has(folder)) continue;
     orphans.push({ id: folder, images: await listImages(folder) });
   }
-  return { projects, manifest, fragments, images, orphans };
+  return { projects, manifest, fragments, images, pdfs, crops, orphans };
 }
 
 async function handleApi(req, res, pathname) {
@@ -242,20 +289,208 @@ async function handleApi(req, res, pathname) {
       }
       const safeId = safeSegment(projectId);
       const safeName = safeSegment(filename);
+      if (!safeId || !safeName || safeName === '.' || safeName === '..') {
+        throw new Error('invalid project or filename');
+      }
+      if (!IMAGE_EXT_RE.test(safeName)) {
+        throw new Error(
+          `Unsupported image format "${path.extname(safeName) || safeName}". Use PNG, JPG, GIF, WebP, SVG or AVIF (HEIC photos must be exported/converted first).`
+        );
+      }
       const dir = path.join(IMAGES_DIR, safeId);
       await fs.mkdir(dir, { recursive: true });
 
       const match = /^data:([^;,]+);base64,(.+)$/s.exec(dataUrl);
       if (!match) throw new Error('invalid dataUrl');
       const buf = Buffer.from(match[2], 'base64');
-      await fs.writeFile(path.join(dir, safeName), buf);
+      const target = path.join(dir, safeName);
+      await fs.writeFile(target, buf);
 
-      const o = await runNode(OPTIMIZE_SCRIPT);
+      // Only PNG/JPG get WebP variants, and only the uploaded file is
+      // re-optimized (the full run takes minutes on this gallery).
+      const rel = `images/${safeId}/${safeName}`;
+      let optimizeCode = 0;
+      if (/\.(png|jpe?g)$/i.test(safeName)) {
+        const o = await runNode(OPTIMIZE_SCRIPT, [rel]);
+        optimizeCode = o.code;
+        if (o.code !== 0) {
+          await fs.unlink(target).catch(() => {});
+          const stem = path.parse(safeName).name;
+          const entries = await fs.readdir(dir).catch(() => []);
+          for (const e of entries) {
+            if (e.startsWith(stem + '@') && VARIANT_RE.test(e)) {
+              await fs.unlink(path.join(dir, e)).catch(() => {});
+            }
+          }
+          const detail = (o.err || o.out || '').trim().split('\n').filter(Boolean).pop();
+          throw new Error('Image optimization failed' + (detail ? ': ' + detail : ''));
+        }
+      }
+
       return sendJson(res, 200, {
         ok: true,
-        src: `images/${safeId}/${safeName}`,
-        optimize: { code: o.code }
+        src: rel,
+        optimize: { code: optimizeCode }
       });
+    }
+
+    if (pathname === '/admin-api/upload-pdf' && req.method === 'POST') {
+      const { projectId, filename, dataUrl } = await readBody(req);
+      if (!projectId || !filename || !dataUrl) {
+        throw new Error('projectId, filename and dataUrl required');
+      }
+      const safeId = safeSegment(projectId);
+      const safeName = safeSegment(filename);
+      if (!safeId || !safeName || safeName === '.' || safeName === '..') {
+        throw new Error('invalid project or filename');
+      }
+      if (!/\.pdf$/i.test(safeName)) throw new Error('A PDF file is required');
+      const match = /^data:([^;,]+);base64,(.+)$/s.exec(dataUrl);
+      if (!match) throw new Error('invalid dataUrl');
+
+      const dir = path.join(PDFS_DIR, safeId);
+      await fs.mkdir(dir, { recursive: true });
+      const target = path.join(dir, safeName);
+      let backup = null;
+      try {
+        backup = await fs.readFile(target);
+      } catch {
+        // new file
+      }
+      await fs.writeFile(target, Buffer.from(match[2], 'base64'));
+
+      const rel = `pdfs/${safeId}/${safeName}`;
+      const result = await convertPdf(rel);
+      if (!result.ok) {
+        if (backup) await fs.writeFile(target, backup).catch(() => {});
+        else await fs.unlink(target).catch(() => {});
+        throw new Error('PDF conversion failed: ' + (result.errors || []).join('; '));
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        pdf: rel,
+        outputs: result.outputs,
+        removed: result.removed
+      });
+    }
+
+    if (pathname === '/admin-api/convert-pdf' && req.method === 'POST') {
+      const { pdf } = await readBody(req);
+      const cleaned = String(pdf || '')
+        .replace(/\\/g, '/')
+        .replace(/^pdfs\//, '');
+      const rel = `pdfs/${cleaned}`;
+      const abs = path.resolve(ROOT, rel);
+      if (!abs.startsWith(PDFS_DIR + path.sep) || !/\.pdf$/i.test(abs)) {
+        throw new Error('invalid pdf path');
+      }
+      const result = await convertPdf(rel, { force: true });
+      if (!result.ok) {
+        throw new Error((result.errors || []).join('; ') || 'PDF conversion failed');
+      }
+      return sendJson(res, 200, { ok: true, outputs: result.outputs, removed: result.removed });
+    }
+
+    if (pathname === '/admin-api/convert-pdfs' && req.method === 'POST') {
+      const { projectId } = await readBody(req);
+      const safeId = safeSegment(projectId);
+      if (!safeId) throw new Error('projectId required');
+      const list = await listPdfs(safeId);
+      const outputs = [];
+      const removed = [];
+      const errors = [];
+      for (const pdf of list) {
+        const result = await convertPdf(`pdfs/${pdf.key}`, { force: true });
+        outputs.push(...(result.outputs || []));
+        removed.push(...(result.removed || []));
+        if (!result.ok) errors.push(`${pdf.name}: ${(result.errors || []).join('; ')}`);
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        converted: list.length,
+        outputs,
+        removed,
+        errors
+      });
+    }
+
+    if (pathname === '/admin-api/delete-pdf' && req.method === 'POST') {
+      const { pdf } = await readBody(req);
+      const cleaned = String(pdf || '')
+        .replace(/\\/g, '/')
+        .replace(/^pdfs\//, '');
+      const rel = `pdfs/${cleaned}`;
+      const abs = path.resolve(ROOT, rel);
+      if (!abs.startsWith(PDFS_DIR + path.sep) || !/\.pdf$/i.test(abs)) {
+        throw new Error('invalid pdf path');
+      }
+      await fs.unlink(abs).catch(() => {});
+      const result = await pruneMissingPdfs();
+      return sendJson(res, 200, { ok: true, removed: result.removed || [] });
+    }
+
+    if (pathname === '/admin-api/crop-image' && req.method === 'POST') {
+      const { projectId, filename, crop } = await readBody(req);
+      if (!projectId || !filename) throw new Error('projectId and filename required');
+      const safeId = safeSegment(projectId);
+      const safeName = safeSegment(filename);
+      if (!isCropSupported(safeName)) {
+        throw new Error('Crop supports PNG, JPG and WebP images only');
+      }
+      const sourceRel = `images/${safeId}/${safeName}`;
+      const sourceAbs = path.join(IMAGES_DIR, safeId, safeName);
+      try {
+        await fs.access(sourceAbs);
+      } catch {
+        throw new Error('Source image not found');
+      }
+
+      const outputRel = cropOutputFor(safeId, safeName);
+      const normalized = normalizeCrop(crop);
+      const dims = await generateCrop(sourceRel, outputRel, normalized);
+      const opt = await runNode(OPTIMIZE_SCRIPT, [outputRel]);
+      if (opt.code !== 0) {
+        await removeOutputFile(outputRel);
+        const detail = (opt.err || opt.out || '').trim().split('\n').filter(Boolean).pop();
+        throw new Error('Optimization failed' + (detail ? ': ' + detail : ''));
+      }
+
+      const crops = await readCrops();
+      crops[sourceRel] = {
+        source: sourceRel,
+        output: outputRel,
+        crop: normalized,
+        width: dims.width,
+        height: dims.height
+      };
+      await writeCrops(crops);
+      return sendJson(res, 200, {
+        ok: true,
+        source: sourceRel,
+        output: outputRel,
+        crop: normalized,
+        width: dims.width,
+        height: dims.height
+      });
+    }
+
+    if (pathname === '/admin-api/remove-crop' && req.method === 'POST') {
+      const { projectId, filename } = await readBody(req);
+      if (!projectId || !filename) throw new Error('projectId and filename required');
+      const safeId = safeSegment(projectId);
+      const safeName = safeSegment(filename);
+      const sourceRel = `images/${safeId}/${safeName}`;
+      const entry = (await readCrops())[sourceRel];
+      if (entry) {
+        if (entry.output) await removeOutputFile(entry.output);
+        // Re-read after the async work so crops created meanwhile are kept.
+        const latest = await readCrops();
+        if (latest[sourceRel]) {
+          delete latest[sourceRel];
+          await writeCrops(latest);
+        }
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     if (pathname === '/admin-api/delete-image' && req.method === 'POST') {
@@ -267,18 +502,30 @@ async function handleApi(req, res, pathname) {
 
       await fs.unlink(path.join(dir, safeName)).catch(() => {});
       const stem = path.parse(safeName).name;
-      let entries = [];
-      try {
-        entries = await fs.readdir(dir);
-      } catch {}
+      const entries = await fs.readdir(dir).catch(() => []);
       for (const e of entries) {
         if (e.startsWith(stem + '@') && VARIANT_RE.test(e)) {
           await fs.unlink(path.join(dir, e)).catch(() => {});
         }
       }
 
-      const o = await runNode(OPTIMIZE_SCRIPT);
-      return sendJson(res, 200, { ok: true, optimize: { code: o.code } });
+      const manifest = await readJson(MANIFEST_PATH, {});
+      const rel = `images/${safeId}/${safeName}`;
+      if (rel in manifest) {
+        delete manifest[rel];
+        await writeManifest(manifest);
+      }
+
+      const cropEntry = (await readCrops())[rel];
+      if (cropEntry) {
+        if (cropEntry.output) await removeOutputFile(cropEntry.output);
+        const latest = await readCrops();
+        if (latest[rel]) {
+          delete latest[rel];
+          await writeCrops(latest);
+        }
+      }
+      return sendJson(res, 200, { ok: true });
     }
 
     if (pathname === '/admin-api/optimize' && req.method === 'POST') {

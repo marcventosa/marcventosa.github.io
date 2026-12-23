@@ -1,4 +1,4 @@
-import { getManifest, buildSrcset } from './image-helper.js';
+import { getManifest, getCrops, resolveImageSrc, buildSrcset } from './image-helper.js';
 import { getLang, initLangToggle } from './i18n.js';
 
 const GALLERY_SIZES = '(max-width: 768px) 100vw, 70vw';
@@ -104,8 +104,8 @@ function baseFilter(item) {
 }
 
 // Duplicate of a negative image carrying the full negative filter. It sits
-// exactly over the original and crossfades with it, so the image and the black
-// strip fade in/out as one field (see css/negative.css).
+// exactly over the original and crossfades with it, so the image and the field
+// fade in/out as one scene (see css/negative.css).
 function createNegativeOverlay(img, item) {
   const overlay = img.cloneNode(true);
   overlay.classList.add('negative-overlay');
@@ -119,9 +119,9 @@ function createNegativeOverlay(img, item) {
   return overlay;
 }
 
-// Sample the negative's background colour so the strip behind it can use the
-// exact same tone. This removes the visible rectangular edge of the image while
-// the strip and the image fade together. Uses the same CSS filter in a canvas.
+// Sample the negative's background colour so the field can share its tone.
+// This keeps the image-field transition seamless without going back to pure
+// black. Uses the same CSS filter in a canvas.
 function negativeBackgroundColor(img, filter) {
   if (!img || !img.complete || !img.naturalWidth) return null;
   try {
@@ -167,19 +167,27 @@ function negativeBackgroundColor(img, filter) {
   }
 }
 
-// Append text to a node, turning any "$...$" spans into <em> (italic).
+// Append text to a node, turning $...$ into <em>, **...** into <strong> and
+// __...__ into <u>. Nested spans are supported recursively.
 function appendFormattedText(parent, text) {
-  const parts = String(text).split(/\$([^$]+)\$/);
-  parts.forEach((part, i) => {
-    if (part === '') return;
-    if (i % 2 === 1) {
-      const em = document.createElement('em');
-      em.textContent = part;
-      parent.appendChild(em);
-    } else {
-      parent.appendChild(document.createTextNode(part));
+  const source = String(text ?? '');
+  const re = /\*\*([^*]+)\*\*|\$([^$]+)\$|__([^_]+)__/g;
+  let last = 0;
+  let match;
+  while ((match = re.exec(source))) {
+    if (match.index > last) {
+      parent.appendChild(document.createTextNode(source.slice(last, match.index)));
     }
-  });
+    const tag = match[1] != null ? 'strong' : match[2] != null ? 'em' : 'u';
+    const inner = match[1] ?? match[2] ?? match[3];
+    const el = document.createElement(tag);
+    appendFormattedText(el, inner);
+    parent.appendChild(el);
+    last = re.lastIndex;
+  }
+  if (last < source.length) {
+    parent.appendChild(document.createTextNode(source.slice(last)));
+  }
 }
 
 function buildTextBlock({ title = '', subtitle = '', body = '', align = 'center' } = {}) {
@@ -195,7 +203,7 @@ function buildTextBlock({ title = '', subtitle = '', body = '', align = 'center'
   if (title) {
     const titleEl = document.createElement('div');
     titleEl.className = 'gallery-text-title';
-    titleEl.textContent = title;
+    appendFormattedText(titleEl, title);
     cols.appendChild(titleEl);
   }
 
@@ -229,6 +237,23 @@ function buildTextBlock({ title = '', subtitle = '', body = '', align = 'center'
   return textWrap;
 }
 
+// Optional "peu de foto": a short line under the image. It is stored on the
+// gallery entry as `caption` (Catalan) and `captionEn` (English) and is
+// independent from the linked text fragments (title/subtitle/body).
+function resolveCaption(item) {
+  if (!item) return '';
+  const ca = typeof item.caption === 'string' ? item.caption.trim() : '';
+  const en = typeof item.captionEn === 'string' ? item.captionEn.trim() : '';
+  return getLang() === 'en' ? (en || ca) : (ca || en);
+}
+
+function buildCaption(text) {
+  const caption = document.createElement('figcaption');
+  caption.className = 'gallery-caption';
+  appendFormattedText(caption, text);
+  return caption;
+}
+
 // Prepare an image for deferred loading: store src/srcset in data-* attrs.
 function prepareImage(img, src, manifest, sizes = GALLERY_SIZES) {
   img.decoding = 'async';
@@ -240,13 +265,40 @@ function prepareImage(img, src, manifest, sizes = GALLERY_SIZES) {
   }
 }
 
+// If a responsive candidate fails (missing/unsupported WebP), fall back to the
+// original source instead of leaving a broken-image icon.
+function bindImageFallback(img) {
+  if (img.__fallbackBound) return;
+  img.__fallbackBound = true;
+  img.addEventListener('error', () => {
+    if (!img.hasAttribute('srcset')) return;
+    const fallback = img.dataset.src || img.getAttribute('src');
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
+    if (!fallback) return;
+    img.removeAttribute('src');
+    img.src = fallback;
+  });
+}
+
 // Activate an image (set real src/srcset) when its slide becomes visible.
 function activateImage(img) {
   if (!img || img.dataset.activated) return;
   img.dataset.activated = '1';
+  bindImageFallback(img);
   if (img.dataset.src) img.src = img.dataset.src;
   if (img.dataset.srcset) img.srcset = img.dataset.srcset;
   if (img.dataset.sizes) img.sizes = img.dataset.sizes;
+}
+
+// Negative overlay clones are only shown on desktop; on mobile they are hidden
+// by CSS, so skip downloading/decoding a second copy of the image.
+function activateSlideImage(img, priority = 'low') {
+  if (!img) return;
+  if (window.innerWidth <= 768 && img.classList.contains('negative-overlay')) return;
+  if ('fetchPriority' in img) img.fetchPriority = priority;
+  activateImage(img);
+  if (typeof img.decode === 'function') img.decode().catch(() => {});
 }
 
 // Parse a text block: a single "/" separates the header (title + subtitle)
@@ -313,6 +365,7 @@ function applyImageLayout(slide, item, projectLayout = {}, imageHeight = null, t
   if (!image) return;
 
   const resolvedText = resolveText(textFragment, texts);
+  const captionText = resolveCaption(item);
   const textSide = layout.textSide || item.textSide || (resolvedText ? 'right' : 'center');
   const isSideBySide = mode === 'portrait' || mode === 'large' || !!resolvedText;
 
@@ -342,8 +395,11 @@ function applyImageLayout(slide, item, projectLayout = {}, imageHeight = null, t
     if (isMobile) inner.style.width = '100%';
     inner.style.gap = isMobile ? '0.8rem' : 'clamp(1.5rem, 2vw, 3rem)';
 
-    const mediaWrap = document.createElement('div');
+    const mediaWrap = document.createElement(captionText ? 'figure' : 'div');
     mediaWrap.className = 'gallery-slide-media';
+    if (captionText) {
+      mediaWrap.classList.add('gallery-slide-media--captioned');
+    }
     mediaWrap.appendChild(image);
 
     image.style.width = isMobile ? '100%' : 'auto';
@@ -353,6 +409,7 @@ function applyImageLayout(slide, item, projectLayout = {}, imageHeight = null, t
     image.style.objectPosition = 'center';
     if (!isMobile && isTallImg) slide.classList.add('gallery-slide--img-tall');
 
+    if (captionText) mediaWrap.appendChild(buildCaption(captionText));
     inner.appendChild(mediaWrap);
 
     if (resolvedText) {
@@ -512,8 +569,11 @@ function prefetchMobileProjectData(lang = getLang()) {
 function attachGalleryNavigation(section, gallery) {
   let currentIndex = 0;
   let touchStartX = 0;
-  let touchEndX = 0;
+  let touchStartY = 0;
+  let touchStartTime = 0;
+  let touchIntent = null;
   let touchInCopy = false;
+  let suppressClickUntil = 0;
 
   const REVEAL_CLASS = 'mobile-text-revealed';
 
@@ -523,8 +583,8 @@ function attachGalleryNavigation(section, gallery) {
 
   let negativeFrame = 0;
 
-  // Place each negative overlay exactly over its original image. The overlay
-  // is hidden until it has a real box, so it can never flash in the corner.
+  // Place each negative overlay exactly over its original image. It stays
+  // hidden until it has a real box, so it can never flash in the corner.
   function positionNegativeOverlays(slide) {
     if (!slide) return;
     slide.querySelectorAll('.negative-overlay').forEach((overlay) => {
@@ -541,9 +601,9 @@ function attachGalleryNavigation(section, gallery) {
     });
   }
 
-  // Size the black strip from the image's real footprint: it starts at the
+  // Size the grained field from the image's real footprint: it starts at the
   // image's left edge and runs to the right edge of the viewport. A wide image
-  // grows the strip; a narrow one leaves white space on the left for copy.
+  // grows the field; a narrow one leaves white space on the left for copy.
   function measureNegativeBackground() {
     if (!section.classList.contains('has-negative')) return;
     const slide = slidesList()[currentIndex];
@@ -551,8 +611,9 @@ function attachGalleryNavigation(section, gallery) {
 
     positionNegativeOverlays(slide);
 
-    // Match the strip to the negative image's own background so the image has
-    // no visible rectangular edge while it fades in.
+    // Keep the sampled image background on the section for reference. The
+    // field itself is pure black + grain; the negative is lighten-blended over
+    // it, so image and field share one tone throughout the fade.
     const overlay = slide.querySelector('img.negative-overlay');
     const original = overlay?.__original;
     if (overlay && original) {
@@ -560,7 +621,9 @@ function attachGalleryNavigation(section, gallery) {
         const sampled = negativeBackgroundColor(original, overlay.style.filter);
         if (sampled) overlay.__negativeBg = sampled;
       }
-      if (overlay.__negativeBg) section.style.setProperty('--negative-bg', overlay.__negativeBg);
+      if (overlay.__negativeBg) {
+        section.style.setProperty('--negative-bg', overlay.__negativeBg);
+      }
     }
 
     let left = Infinity;
@@ -602,6 +665,9 @@ function attachGalleryNavigation(section, gallery) {
     const isNegative = !!slide && slide.dataset.negative === '1';
     section.classList.toggle('has-negative', isNegative);
     section.classList.remove('negative-hover-off');
+    if (section.classList.contains('open')) {
+      document.body.classList.toggle('negative-scene', isNegative);
+    }
     if (isNegative) {
       scheduleNegativeMeasure();
     } else {
@@ -635,15 +701,48 @@ function attachGalleryNavigation(section, gallery) {
     return slide.classList.contains(REVEAL_CLASS);
   }
 
+  // Keep long overlaid copy below the fixed project bar; if it still does not
+  // fit, it becomes a scrollable block instead of overlapping the top bar.
+  function fitMobileCopy(slide) {
+    if (!slide) return;
+    const copy = slide.querySelector('.gallery-side-copy');
+    if (!copy) return;
+    copy.style.removeProperty('--copy-max-height');
+    copy.classList.remove('copy-scroll');
+    if (window.innerWidth > 768) return;
+
+    const rect = copy.getBoundingClientRect();
+    if (!rect.height) return;
+    const bar = document.getElementById('mobile-project-bar');
+    const barBottom =
+      bar && document.body.classList.contains('mobile-project-view')
+        ? bar.getBoundingClientRect().bottom
+        : 0;
+    const limit = Math.max(74, barBottom + 14);
+    if (rect.top < limit) {
+      copy.style.setProperty(
+        '--copy-max-height',
+        `${Math.max(160, Math.floor(rect.bottom - limit))}px`
+      );
+      copy.classList.add('copy-scroll');
+    }
+  }
+
+  function clearMobileCopy(slide) {
+    if (!slide) return;
+    slide.querySelectorAll('.gallery-side-copy').forEach((copy) => {
+      copy.style.removeProperty('--copy-max-height');
+      copy.classList.remove('copy-scroll');
+    });
+  }
+
   function activateSlideAt(index) {
     const slides = slidesList();
     if (!slides.length) return;
     const slide = slides[index];
     if (!slide) return;
-    slide.querySelectorAll('img').forEach((img) => {
-      activateImage(img);
-      if (typeof img.decode === 'function') img.decode().catch(() => {});
-    });
+    const priority = index === currentIndex ? 'high' : 'low';
+    slide.querySelectorAll('img').forEach((img) => activateSlideImage(img, priority));
   }
 
   // Two-step navigation on mobile: the first forward gesture reveals the text
@@ -657,6 +756,7 @@ function attachGalleryNavigation(section, gallery) {
     if (hasRevealableText(currentSlide)) {
       if (direction === 'next' && !isRevealed(currentSlide)) {
         currentSlide.classList.add(REVEAL_CLASS);
+        requestAnimationFrame(() => fitMobileCopy(currentSlide));
         activateSlideAt(currentIndex);
         return;
       }
@@ -669,6 +769,10 @@ function attachGalleryNavigation(section, gallery) {
     slides.forEach((slide) => {
       slide.classList.remove('active');
       slide.classList.remove(REVEAL_CLASS);
+      slide.removeAttribute('data-enter');
+      slide.style.transform = '';
+      slide.style.opacity = '';
+      clearMobileCopy(slide);
     });
 
     if (direction === 'next') {
@@ -677,13 +781,25 @@ function attachGalleryNavigation(section, gallery) {
       currentIndex = (currentIndex - 1 + slides.length) % slides.length;
     }
 
-    slides[currentIndex].classList.add('active');
+    const nextSlide = slides[currentIndex];
+    if (direction === 'next' || direction === 'prev') {
+      nextSlide.dataset.enter = direction;
+    }
+    nextSlide.classList.add('active');
     activateSlideAt(currentIndex);
     syncNegativeState();
 
     // Preload adjacent slides for smooth transitions.
     activateSlideAt((currentIndex + 1) % slides.length);
     activateSlideAt((currentIndex - 1 + slides.length) % slides.length);
+
+    // A new slide starts at its top on mobile (a tall text slide may have
+    // scrolled the page down before swiping).
+    if (window.innerWidth <= 768) {
+      requestAnimationFrame(() => {
+        if (window.innerWidth <= 768) window.scrollTo(0, 0);
+      });
+    }
   }
 
   function resetGallery() {
@@ -692,6 +808,10 @@ function attachGalleryNavigation(section, gallery) {
     slides.forEach((slide) => {
       slide.classList.remove('active');
       slide.classList.remove(REVEAL_CLASS);
+      slide.removeAttribute('data-enter');
+      slide.style.transform = '';
+      slide.style.opacity = '';
+      clearMobileCopy(slide);
     });
     currentIndex = 0;
     slides[0].classList.add('active');
@@ -704,7 +824,10 @@ function attachGalleryNavigation(section, gallery) {
   section.addEventListener('click', (event) => {
     // On mobile, taps inside the revealed copy (to scroll or select) never
     // navigate. Desktop keeps its existing behavior.
-    if (window.innerWidth <= 768 && event.target.closest && event.target.closest('.gallery-side-copy')) return;
+    if (window.innerWidth <= 768) {
+      if (event.target.closest && event.target.closest('.gallery-side-copy')) return;
+      if (performance.now() < suppressClickUntil) return;
+    }
 
     setNegativeHoverFromPointer(event.clientX);
 
@@ -729,25 +852,80 @@ function attachGalleryNavigation(section, gallery) {
     });
   }
 
+  // Touch navigation: lock to horizontal vs vertical after a few pixels so
+  // swiping a slide never fights vertical page scroll. A short drag-follow
+  // gives feedback; the slide animation runs on release.
+  const SWIPE_MIN = 44;
+  const SWIPE_VELOCITY = 0.25; // px per ms
+
+  function clearSwipeVisual() {
+    const active = slidesList()[currentIndex];
+    if (active) {
+      active.style.transform = '';
+      active.style.opacity = '';
+    }
+  }
+
   section.addEventListener('touchstart', (event) => {
-    touchStartX = event.changedTouches[0].screenX;
-    touchInCopy = window.innerWidth <= 768
-      && !!(event.target.closest && event.target.closest('.gallery-side-copy'));
+    if (window.innerWidth > 768) return;
+    const t = event.changedTouches[0];
+    touchStartX = t.screenX;
+    touchStartY = t.screenY;
+    touchStartTime = performance.now();
+    touchIntent = null;
+    touchInCopy = !!(event.target.closest && event.target.closest('.gallery-side-copy'));
+  }, { passive: true });
+
+  section.addEventListener('touchmove', (event) => {
+    if (window.innerWidth > 768 || touchInCopy) return;
+    const t = event.changedTouches[0];
+    const dx = t.screenX - touchStartX;
+    const dy = t.screenY - touchStartY;
+    if (!touchIntent && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+      touchIntent = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+    }
+    if (touchIntent !== 'x') return;
+    const active = slidesList()[currentIndex];
+    if (!active) return;
+    // Negative slides blend with the section field; a transform/opacity on the
+    // slide would isolate that blend. Track the gesture without moving it.
+    if (active.classList.contains('gallery-slide--negative')) return;
+    const offset = Math.max(-14, Math.min(14, dx * 0.12));
+    active.style.transform = `translateX(${offset}px)`;
+    active.style.opacity = String(1 - Math.min(0.08, Math.abs(offset) / 250));
   }, { passive: true });
 
   section.addEventListener('touchend', (event) => {
-    touchEndX = event.changedTouches[0].screenX;
-    const swipeThreshold = 50;
+    if (window.innerWidth > 768) return;
+    const t = event.changedTouches[0];
+    const dx = t.screenX - touchStartX;
+    const dy = t.screenY - touchStartY;
+    const dt = Math.max(1, performance.now() - touchStartTime);
+    const wasHorizontal = touchIntent === 'x';
+    touchIntent = null;
+    clearSwipeVisual();
 
-    // Gestures that start inside the copy scroll the text instead of navigating.
-    if (!touchInCopy && Math.abs(touchEndX - touchStartX) > swipeThreshold) {
-      if (touchEndX < touchStartX) {
-        navigateSlides('next');
-      } else {
-        navigateSlides('prev');
-      }
+    if (touchInCopy) {
+      touchInCopy = false;
+      return;
     }
+    if (!wasHorizontal) return;
+
+    const velocity = Math.abs(dx) / dt;
+    const isSwipe =
+      (Math.abs(dx) >= SWIPE_MIN || velocity >= SWIPE_VELOCITY) &&
+      Math.abs(dx) >= Math.abs(dy) * 1.1;
+    if (!isSwipe) return;
+
+    suppressClickUntil = performance.now() + 450;
+    if (dx < 0) navigateSlides('next');
+    else navigateSlides('prev');
+  }, { passive: true });
+
+  section.addEventListener('touchcancel', () => {
+    touchIntent = null;
     touchInCopy = false;
+    clearSwipeVisual();
   }, { passive: true });
 
   // Images load lazily: once the active negative image is ready, its real
@@ -758,7 +936,19 @@ function attachGalleryNavigation(section, gallery) {
       scheduleNegativeMeasure();
     });
   });
-  window.addEventListener('resize', scheduleNegativeMeasure);
+  window.addEventListener('resize', () => {
+    scheduleNegativeMeasure();
+    const active = slidesList()[currentIndex];
+    if (window.innerWidth > 768) {
+      if (active) {
+        active
+          .querySelectorAll('.negative-overlay')
+          .forEach((img) => activateSlideImage(img, 'high'));
+      }
+    } else if (active && isRevealed(active)) {
+      requestAnimationFrame(() => fitMobileCopy(active));
+    }
+  });
 
   // The section is appended to the document after this function runs, so the
   // first measurement must be repeated once it has a real layout.
@@ -782,8 +972,11 @@ async function buildProjectSection(project) {
   const gallery = document.createElement('div');
   gallery.className = 'project-gallery';
 
-  const manifest = await getManifest();
-  const texts = await loadProjectTexts(project.id);
+  const [manifest, texts, crops] = await Promise.all([
+    getManifest(),
+    loadProjectTexts(project.id),
+    getCrops()
+  ]);
 
   project.gallery.forEach((item, galleryIndex) => {
     if (!item.src) return;
@@ -797,6 +990,10 @@ async function buildProjectSection(project) {
       slide.dataset.negativeMargin = String(margin);
     }
     const imageHeight = (typeof item.imageHeight === 'number') ? item.imageHeight : null;
+    const captionText = resolveCaption(item);
+    // Leave room for the caption under the image on desktop; mobile sizes the
+    // image from its width, so the caption simply stacks below it there.
+    const captionSpace = captionText ? ' - 1.9rem' : '';
 
     if (project.mobileLayout) {
       const textPos = project.mobileLayout.textPosition || 'below';
@@ -813,6 +1010,7 @@ async function buildProjectSection(project) {
       dualWrap.className = 'gallery-dual-wrap';
       const heights = Array.isArray(item.imageHeight) ? item.imageHeight : [imageHeight, imageHeight];
       item.src.forEach((src, idx) => {
+        const resolvedSrc = resolveImageSrc(src, crops);
         const img = document.createElement('img');
         img.alt = (Array.isArray(item.alt) ? item.alt[idx] : item.alt) || '';
         img.className = 'project-image';
@@ -823,17 +1021,29 @@ async function buildProjectSection(project) {
         img.style.width = isMobileImg ? '100%' : '50%';
         img.style.height = 'auto';
         if (!isMobileImg) {
-          img.style.maxHeight = h != null ? `${h}vh` : '60vh';
+          const baseHeight = h != null ? `${h}vh` : '60vh';
+          img.style.maxHeight = `calc(${baseHeight}${captionSpace})`;
         }
         img.style.maxWidth = '100%';
         protectGalleryImage(img);
         applyDownloadName(img, downloadName(project.id, galleryIndex + 1, idx));
-        prepareImage(img, src, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
+        prepareImage(img, resolvedSrc, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
         dualWrap.appendChild(img);
-        if (item.negative) dualWrap.appendChild(createNegativeOverlay(img, item));
+        if (item.negative) {
+          dualWrap.appendChild(createNegativeOverlay(img, item));
+        }
       });
-      slide.appendChild(dualWrap);
+      if (captionText) {
+        const figure = document.createElement('figure');
+        figure.className = 'gallery-figure gallery-figure--dual';
+        figure.appendChild(dualWrap);
+        figure.appendChild(buildCaption(captionText));
+        slide.appendChild(figure);
+      } else {
+        slide.appendChild(dualWrap);
+      }
     } else {
+      const resolvedSrc = resolveImageSrc(item.src, crops);
       const img = document.createElement('img');
       img.alt = item.alt || '';
       img.className = 'project-image';
@@ -843,18 +1053,35 @@ async function buildProjectSection(project) {
       img.style.width = isMobileImg ? '100%' : 'auto';
       img.style.height = 'auto';
       if (!isMobileImg) {
-        img.style.maxHeight = imageHeight != null
-          ? `${imageHeight}vh`
-          : '60vh';
+        const baseHeight = imageHeight != null ? `${imageHeight}vh` : '60vh';
+        img.style.maxHeight = `calc(${baseHeight}${captionSpace})`;
       }
       img.style.maxWidth = '100%';
       protectGalleryImage(img);
       applyDownloadName(img, downloadName(project.id, galleryIndex + 1));
-      prepareImage(img, item.src, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
+      prepareImage(img, resolvedSrc, manifest, item.negative ? NEGATIVE_GALLERY_SIZES : GALLERY_SIZES);
       slide.appendChild(img);
 
       if (item.layout || item.text || item.textSide || project.layout) {
-        applyImageLayout(slide, item, project.layout || {}, imageHeight, texts, manifest);
+        applyImageLayout(
+          slide,
+          { ...item, src: resolvedSrc },
+          project.layout || {},
+          imageHeight,
+          texts,
+          manifest
+        );
+      }
+
+      // Simple slides: group the image and its caption so the caption sits
+      // directly under it. Side-by-side layouts already append the caption
+      // inside their .gallery-slide-media wrapper (see applyImageLayout).
+      if (captionText && !slide.querySelector('.gallery-slide-media')) {
+        const figure = document.createElement('figure');
+        figure.className = 'gallery-figure';
+        slide.insertBefore(figure, img);
+        figure.appendChild(img);
+        figure.appendChild(buildCaption(captionText));
       }
 
       // applyImageLayout may have moved the image into the side-by-side media
@@ -889,21 +1116,19 @@ async function buildProjectSection(project) {
   // the next swipe doesn't wait for a fetch or a decode.
   if (gallery.firstChild) {
     gallery.firstChild.classList.add('active');
-    gallery.firstChild.querySelectorAll('img').forEach((img) => {
-      activateImage(img);
-      if (typeof img.decode === 'function') img.decode().catch(() => {});
-    });
+    gallery.firstChild.querySelectorAll('img').forEach((img) => activateSlideImage(img, 'high'));
     const second = gallery.children[1];
     if (second) {
-      second.querySelectorAll('img').forEach((img) => {
-        activateImage(img);
-        if (typeof img.decode === 'function') img.decode().catch(() => {});
-      });
+      second.querySelectorAll('img').forEach((img) => activateSlideImage(img, 'low'));
     }
   }
 
   return section;
 }
+
+// Deduplicate concurrent loads of the same project (prefetch on pointerdown can
+// overlap the click handler); otherwise two sections with the same id appear.
+const projectLoads = new Map();
 
 async function loadProject(projectId) {
   const mainContent = document.querySelector('.main-content');
@@ -915,16 +1140,31 @@ async function loadProject(projectId) {
     if (gallery && gallery._resetGallery) gallery._resetGallery();
     return existing;
   }
+  if (projectLoads.has(projectId)) return projectLoads.get(projectId);
 
-  const projects = await fetchProjects();
-  const project = projects.find((p) => p.id === projectId);
-  if (!project || project.hidden) return null;
+  const promise = (async () => {
+    const projects = await fetchProjects();
+    const project = projects.find((p) => p.id === projectId);
+    if (!project || project.hidden) return null;
 
-  injectSlideStyle();
-  const section = await buildProjectSection(project);
-  mainContent.appendChild(section);
-  section._refreshNegativeLayout?.();
-  return section;
+    // Another path may have inserted the section while we were fetching.
+    const already = document.getElementById(projectId);
+    if (already) return already;
+
+    injectSlideStyle();
+    const section = await buildProjectSection(project);
+    if (document.getElementById(projectId)) return document.getElementById(projectId);
+    mainContent.appendChild(section);
+    section._refreshNegativeLayout?.();
+    return section;
+  })();
+
+  projectLoads.set(projectId, promise);
+  try {
+    return await promise;
+  } finally {
+    projectLoads.delete(projectId);
+  }
 }
 
 async function loadAllProjects() {
@@ -954,6 +1194,14 @@ async function reloadAllProjects() {
 }
 
 export { loadProject, loadAllProjects, reloadAllProjects, prefetchMobileProjectData, ensureProjectNav };
+
+// Dev only: when the PDF watcher regenerates PNGs, refresh the open site so
+// the new images show up without a manual reload.
+if (import.meta.hot) {
+  import.meta.hot.on('pdf-updated', () => {
+    window.location.reload();
+  });
+}
 
 initLangToggle();
 ensureProjectNav();
