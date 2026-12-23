@@ -50,61 +50,6 @@
     font-display: swap;
 }
 
-/* Monument Grotesk Mono Font (authentic webfont, used for mono text) */
-@font-face {
-    font-family: "Monument Grotesk Mono Variable";
-    src: url("../fonts/monument-grotesk-mono.woff2") format("woff2");
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* Monument Grotesk Semi Mono Font Faces (semi-mono title style, kept as-is) */
-@font-face {
-    font-family: "Monument Grotesk Semi Mono";
-    src: url("../fonts/monument-grotesk-semi-mono-regular.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Monument Grotesk Semi Mono";
-    src: url("../fonts/monument-grotesk-semi-mono-medium.woff2") format("woff2");
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Monument Grotesk Semi Mono";
-    src: url("../fonts/monument-grotesk-semi-mono-bold.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* Ronzino Font (Collletttivo, OFL) */
-@font-face {
-    font-family: "Ronzino";
-    src: url("../fonts/ronzino-regular.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Ronzino";
-    src: url("../fonts/ronzino-medium.woff2") format("woff2");
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Ronzino";
-    src: url("../fonts/ronzino-bold.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
 /* Font Variables */
 :root {
     /* Single Swiss-style family: BDO Grotesk (already in the repo). */

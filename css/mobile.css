@@ -48,12 +48,12 @@
 
   .mobile-project-bar .mobile-back,
   .mobile-project-bar .mobile-project-title {
-    font-family: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: var(--font-family-sans);
     font-size: clamp(0.72rem, 2.8vw, 0.86rem);
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 400;
+    letter-spacing: var(--type-tracking);
     line-height: 1.1;
-    text-transform: uppercase;
+    text-transform: var(--title-case);
     color: inherit;
   }
 
@@ -259,15 +259,14 @@
     display: block !important;
     text-align: left;
     pointer-events: auto;
-    font-family: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+    font-family: var(--font-family-sans) !important;
     font-size: clamp(1.3rem, 5vw, 1.85rem) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.01em !important;
+    font-weight: 400 !important;
+    letter-spacing: var(--type-tracking) !important;
+    text-transform: var(--title-case);
     color: #232323 !important;
     line-height: 1.05 !important;
     min-height: 48px !important;
-    transform: scaleX(0.96);
-    transform-origin: left center;
     padding: 0.5rem 0;
     margin: 0;
   }
@@ -300,15 +299,14 @@
     justify-content: flex-end;
     padding: 0 !important;
     cursor: pointer;
-    font-family: "BDO Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+    font-family: var(--font-family-sans) !important;
     font-size: clamp(1.3rem, 5vw, 1.85rem) !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.015em !important;
+    font-weight: 400 !important;
+    letter-spacing: var(--type-tracking) !important;
+    text-transform: var(--title-case);
     color: #232323 !important;
     line-height: 1 !important;
     text-align: right;
-    transform: scaleX(0.96);
-    transform-origin: right center;
     transition: color 0.4s ease !important;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
@@ -441,7 +439,8 @@
   }
 
   .gallery-caption {
-    font-size: 11px;
+    font-size: 15px;
+    line-height: 1.35;
     text-align: left;
   }
 
@@ -579,28 +578,27 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Typography for the overlaid copy: slightly larger, ragged-right and
-     comfortable to read on a phone. The title keeps its 0.96 scale transform,
-     so its width is pre-divided to land on the same visual right edge. */
+  /* Typography for the overlaid copy: clean sans, ragged-right and
+     comfortable to read on a phone. */
   .gallery-slide--portrait .gallery-side-copy .gallery-text-title {
     display: block !important;
-    width: calc(90% / 0.96) !important;
-    font-size: 13px !important;
-    font-weight: 700 !important;
-    line-height: 1.25 !important;
-    margin: 0 0 0.15rem !important;
+    width: 90% !important;
+    font-size: 16px !important;
+    font-weight: 400 !important;
+    line-height: var(--type-leading-snug) !important;
+    margin: 0 0 0.25rem !important;
     text-align: left !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.02em !important;
+    text-transform: var(--title-case) !important;
+    letter-spacing: var(--type-tracking) !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle {
     display: block !important;
     width: 90% !important;
-    font-size: 11.5px !important;
-    line-height: 1.45 !important;
-    letter-spacing: 0 !important;
-    font-weight: 700 !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+    letter-spacing: var(--type-tracking) !important;
+    font-weight: 400 !important;
     color: inherit !important;
     text-align: left !important;
     margin: 0 !important;
@@ -610,19 +608,20 @@
   .gallery-slide--portrait .gallery-side-copy .gallery-text {
     display: block !important;
     width: 90% !important;
-    font-size: 12px !important;
-    line-height: 1.42 !important;
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+    letter-spacing: var(--type-tracking) !important;
     color: #444 !important;
-    font-weight: 700 !important;
+    font-weight: 400 !important;
     text-align: left !important;
-    margin: 1rem 0 0.5rem !important;
+    margin: 0.9rem 0 0.4rem !important;
     white-space: pre-wrap !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text strong,
   .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle strong,
   .gallery-slide--portrait .gallery-side-copy .gallery-text-title strong {
-    font-weight: 900 !important;
+    font-weight: 500 !important;
   }
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-columns {
@@ -657,8 +656,8 @@
 
   .gallery-text-title {
     font-size: 1rem !important;
-    line-height: 1.2 !important;
-    font-weight: 600 !important;
+    line-height: var(--type-leading-snug) !important;
+    font-weight: 400 !important;
     margin-bottom: 0.6rem !important;
   }
 

@@ -54,9 +54,10 @@
   color: #1a1a1a;
   padding: 0.9rem;
   text-align: left;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  letter-spacing: 0.01em;
+  font-family: var(--font-family-sans);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  letter-spacing: var(--type-tracking);
   pointer-events: none;
 }
 
@@ -139,8 +140,8 @@
   }
 
   .misc-image-caption {
-    font-size: 0.62rem;
-    line-height: 1.25;
+    font-size: 0.75rem;
+    line-height: 1.3;
     padding: 0.5rem;
   }
 }

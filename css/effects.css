@@ -507,7 +507,9 @@
     text-decoration: none !important;
     font-family: var(--font-family-sans) !important;
     font-size: 1.2rem !important;
-    font-weight: 700 !important;
+    font-weight: 400 !important;
+    letter-spacing: var(--type-tracking) !important;
+    text-transform: var(--title-case) !important;
     transition: color 0.3s ease !important;
 }
 
