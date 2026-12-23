@@ -58,9 +58,7 @@ function initMobileProjectRouter() {
 
   let busy = false;
   let activeSectionId = null;
-  let guardUntil = 0;
-  let lastScrollY = window.scrollY;
-  let returnTimer = null;
+  let landingMode = true;
 
   const allHideable = () =>
     document.querySelectorAll('.project-section, #misc-section, #profile');
@@ -126,11 +124,10 @@ function initMobileProjectRouter() {
     }
   };
 
-  // Show the landing and hide every project/misc/profile section.
+  // Close the open project/misc section and return to the landing.
   const showLanding = () => {
-    clearTimeout(returnTimer);
-    returnTimer = null;
     activeSectionId = null;
+    landingMode = true;
     hideSections();
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
     const profile = document.getElementById('profile');
@@ -138,7 +135,6 @@ function initMobileProjectRouter() {
     landingSection.classList.add('landing-active');
     setActiveLink(null);
     showSlitscan();
-    lastScrollY = 0;
     scrollImmediate(0);
     setHistory(null);
   };
@@ -187,6 +183,7 @@ function initMobileProjectRouter() {
       if (!document.body.classList.contains('mobile-profile-open')) return;
       document.body.classList.remove('mobile-profile-open', 'mobile-project-view');
       activeSectionId = null;
+      landingMode = true;
       if (target) {
         target.classList.remove('mobile-active-project');
         target.classList.add('mobile-hidden-project');
@@ -213,13 +210,13 @@ function initMobileProjectRouter() {
     landingSection.classList.add('landing-active');
     setActiveLink(targetId);
     activeSectionId = targetId;
+    landingMode = false;
     // Stop the slitscan loop as soon as we leave the landing; the observer
     // resumes it as soon as the landing scrolls back into view.
     pauseSlitscan();
   };
 
   const scrollToSection = (target) => {
-    guardUntil = performance.now() + 600;
     // Wait one frame so the newly revealed section has a stable layout before
     // measuring its offset; scrollTo called in the same click tick can be
     // dropped by the browser before the new document height is applied.
@@ -264,17 +261,6 @@ function initMobileProjectRouter() {
       scrollToSection(target);
     } finally {
       busy = false;
-    }
-  };
-
-  const returnThreshold = () =>
-    Math.max(28, (landingSection.offsetHeight || window.innerHeight) * 0.15);
-
-  const maybeReturnToLanding = () => {
-    if (!isMobile() || isProfileOpen() || !activeSectionId) return;
-    if (busy || performance.now() < guardUntil) return;
-    if (window.scrollY <= returnThreshold()) {
-      showLanding();
     }
   };
 
@@ -352,26 +338,26 @@ function initMobileProjectRouter() {
     }
   });
 
-  // Scrolling up to the landing returns to the menu (the project section is
-  // hidden again once the landing is essentially back at the top).
+  // The landing stays in the flow above the open project, so scrolling up
+  // simply reveals the menu and scrolling down returns to the project. The
+  // project is never closed by scrolling: the user can hesitate, peek at the
+  // menu and come back. Only the menu-only UI (language switch) toggles once
+  // the landing is essentially at the top.
+  const syncLandingFromScroll = () => {
+    if (!isMobile() || isProfileOpen() || !activeSectionId) return;
+    const landingHeight = landingSection.offsetHeight || window.innerHeight;
+    const atLanding = window.scrollY <= landingHeight * 0.15;
+    if (atLanding === landingMode) return;
+    landingMode = atLanding;
+    document.body.classList.toggle('mobile-project-view', !atLanding);
+    if (atLanding) showSlitscan();
+  };
+
   window.addEventListener(
     'scroll',
     () => {
-      if (!isMobile()) {
-        lastScrollY = window.scrollY;
-        return;
-      }
-      const y = window.scrollY;
-      const movingUp = y < lastScrollY - 0.5;
-      lastScrollY = y;
-
-      if (!activeSectionId || isProfileOpen()) return;
-      if (performance.now() < guardUntil) return;
-
-      if (y <= returnThreshold() && (movingUp || y <= 4)) {
-        clearTimeout(returnTimer);
-        returnTimer = setTimeout(maybeReturnToLanding, 150);
-      }
+      if (!isMobile()) return;
+      syncLandingFromScroll();
     },
     { passive: true }
   );
