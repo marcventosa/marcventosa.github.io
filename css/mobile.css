@@ -269,6 +269,9 @@
     min-height: 48px !important;
     padding: 0.5rem 0;
     margin: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: color 0.4s ease, opacity 0.18s ease !important;
   }
 
   /* The name is the profile toggle: it turns yellow while the profile is open
@@ -307,13 +310,32 @@
     color: #232323 !important;
     line-height: 1 !important;
     text-align: right;
-    transition: color 0.4s ease !important;
+    transition: color 0.4s ease, opacity 0.18s ease !important;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
 
   .landing-nav-links .landing-nav-link.active {
     color: yellow !important;
+  }
+
+  /* Touch press feedback: a soft fade instead of the rectangular focus
+     outline. Keyboard focus still gets a visible ring via :focus-visible. */
+  .landing-name-link:active,
+  .landing-nav-links .landing-nav-link:active {
+    opacity: 0.4 !important;
+    transition-duration: 0.06s !important;
+  }
+
+  .landing-name-link:focus:not(:focus-visible),
+  .landing-nav-links .landing-nav-link:focus:not(:focus-visible) {
+    outline: none !important;
+  }
+
+  .landing-name-link:focus-visible,
+  .landing-nav-links .landing-nav-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
   }
 
   /* Short staggered fade when the landing returns (links live inside #home). */
@@ -768,7 +790,7 @@
     text-underline-offset: 3px;
   }
 
-  a:active, a:focus {
+  a:focus-visible, button:focus-visible {
     outline: 2px solid #333;
     outline-offset: 2px;
   }
