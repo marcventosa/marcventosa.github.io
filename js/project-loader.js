@@ -713,12 +713,10 @@ function attachGalleryNavigation(section, gallery) {
 
     const rect = copy.getBoundingClientRect();
     if (!rect.height) return;
-    const bar = document.getElementById('mobile-project-bar');
-    const barBottom =
-      bar && document.body.classList.contains('mobile-project-view')
-        ? bar.getBoundingClientRect().bottom
-        : 0;
-    const limit = Math.max(74, barBottom + 14);
+    const section = slide.closest('.project-section, #misc-section');
+    const heading = section ? section.querySelector('.mobile-section-heading') : null;
+    const headingBottom = heading ? heading.getBoundingClientRect().bottom : 0;
+    const limit = Math.max(74, headingBottom + 12);
     if (rect.top < limit) {
       copy.style.setProperty(
         '--copy-max-height',
@@ -793,11 +791,19 @@ function attachGalleryNavigation(section, gallery) {
     activateSlideAt((currentIndex + 1) % slides.length);
     activateSlideAt((currentIndex - 1 + slides.length) % slides.length);
 
-    // A new slide starts at its top on mobile (a tall text slide may have
-    // scrolled the page down before swiping).
+    // A new slide starts at the top of its project on mobile (a tall text
+    // slide may have scrolled the page down before swiping). The landing sits
+    // above the project, so align to the section, never to the document top.
     if (window.innerWidth <= 768) {
       requestAnimationFrame(() => {
-        if (window.innerWidth <= 768) window.scrollTo(0, 0);
+        if (window.innerWidth > 768) return;
+        const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+        if (Math.abs(window.scrollY - sectionTop) < 2) return;
+        const root = document.documentElement;
+        const previous = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, sectionTop);
+        root.style.scrollBehavior = previous;
       });
     }
   }
@@ -962,6 +968,14 @@ async function buildProjectSection(project) {
   section.id = project.id;
   section.className = 'project-section';
   section.dataset.section = project.id;
+
+  // Mobile-only running head (hidden on desktop): big project name at the top
+  // of the section, like an editorial title, instead of a fixed nav bar.
+  const mobileHeading = document.createElement('div');
+  mobileHeading.className = 'mobile-section-heading';
+  mobileHeading.setAttribute('aria-hidden', 'true');
+  mobileHeading.textContent = project.label || project.id;
+  section.appendChild(mobileHeading);
 
   if (project.mobileLayout) {
     section.dataset.textPosition = project.mobileLayout.textPosition || 'below';

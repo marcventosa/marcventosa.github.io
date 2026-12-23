@@ -1,6 +1,7 @@
 // Mobile shell: landing nav + project/misc/profile routing.
-// Visibility is gated by CSS (css/mobile.css, <=768px). The project view hides
-// the landing entirely and uses a persistent minimal bar + browser history.
+// Visibility is gated by CSS (css/mobile.css, <=768px).
+// The landing stays at the top of the page; projects/misc are revealed below
+// it and scrolling back up to the landing returns to the menu (no index bar).
 
 import {
   loadProject,
@@ -53,11 +54,13 @@ async function buildLandingNav() {
 function initMobileProjectRouter() {
   const landingNav = document.getElementById('landing-nav');
   const landingSection = document.getElementById('home');
-  const backBtn = document.getElementById('mobile-back');
-  const projectTitle = document.getElementById('mobile-project-title');
   if (!landingNav || !landingSection) return;
 
   let busy = false;
+  let activeSectionId = null;
+  let guardUntil = 0;
+  let lastScrollY = window.scrollY;
+  let returnTimer = null;
 
   const allHideable = () =>
     document.querySelectorAll('.project-section, #misc-section, #profile');
@@ -72,20 +75,32 @@ function initMobileProjectRouter() {
   };
 
   const isProfileOpen = () => document.body.classList.contains('mobile-profile-open');
-  const isProjectView = () => document.body.classList.contains('mobile-project-view');
 
-  const fadeSlitscan = (visible) => {
-    if (window.slitScan && typeof window.slitScan.setVisibility === 'function') {
-      window.slitScan.setVisibility(visible);
-    }
+  const scrollImmediate = (y) => {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, y);
+    root.style.scrollBehavior = previous;
   };
 
-  const labelFor = (targetId) => {
-    const links = Array.from(landingNav.querySelectorAll('.landing-nav-link'));
-    const link = links.find((l) => l.dataset.section === targetId);
-    if (link) return link.textContent.replace(/\s+/g, ' ').trim();
-    if (targetId === 'misc-section') return ':~}';
-    return String(targetId || '').toUpperCase();
+  // The slitscan canvas stays visible; it is only paused while the landing is
+  // offscreen. Always call resume() too (setVisibility alone may leave it paused).
+  const showSlitscan = () => {
+    const s = window.slitScan;
+    if (!s) return;
+    if (typeof s.setVisibility === 'function') s.setVisibility(true);
+    if (typeof s.resume === 'function') s.resume();
+  };
+
+  const hideSlitscan = () => {
+    const s = window.slitScan;
+    if (s && typeof s.setVisibility === 'function') s.setVisibility(false);
+  };
+
+  const pauseSlitscan = () => {
+    const s = window.slitScan;
+    if (s && typeof s.pause === 'function') s.pause();
   };
 
   const hideSections = () => {
@@ -113,15 +128,19 @@ function initMobileProjectRouter() {
 
   // Show the landing and hide every project/misc/profile section.
   const showLanding = () => {
+    clearTimeout(returnTimer);
+    returnTimer = null;
+    activeSectionId = null;
     hideSections();
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
     const profile = document.getElementById('profile');
     if (profile) profile.classList.remove('profile-fade-in');
     landingSection.classList.add('landing-active');
     setActiveLink(null);
-    if (projectTitle) projectTitle.textContent = '';
-    fadeSlitscan(true);
-    window.scrollTo(0, 0);
+    showSlitscan();
+    lastScrollY = 0;
+    scrollImmediate(0);
+    setHistory(null);
   };
 
   // Profile opens as a fade-in overlay over the landing (mobile), with the name
@@ -129,6 +148,7 @@ function initMobileProjectRouter() {
   const openProfile = ({ push = true } = {}) => {
     if (busy) return;
     if (isProfileOpen()) return;
+    activeSectionId = null;
     setActiveLink('profile');
     landingSection.classList.remove('landing-active');
     document.body.classList.remove('mobile-project-view');
@@ -144,7 +164,7 @@ function initMobileProjectRouter() {
       }
     });
 
-    fadeSlitscan(false);
+    hideSlitscan();
 
     const target = document.getElementById('profile');
     if (target) {
@@ -165,14 +185,16 @@ function initMobileProjectRouter() {
 
     setTimeout(() => {
       if (!document.body.classList.contains('mobile-profile-open')) return;
-      document.body.classList.remove('mobile-profile-open');
+      document.body.classList.remove('mobile-profile-open', 'mobile-project-view');
+      activeSectionId = null;
       if (target) {
         target.classList.remove('mobile-active-project');
         target.classList.add('mobile-hidden-project');
       }
       landingSection.classList.add('landing-active');
       setActiveLink(null);
-      fadeSlitscan(true);
+      showSlitscan();
+      setHistory(null);
     }, 600);
   };
 
@@ -188,11 +210,25 @@ function initMobileProjectRouter() {
 
     document.body.classList.remove('mobile-profile-open');
     document.body.classList.add('mobile-project-view');
-    landingSection.classList.remove('landing-active');
+    landingSection.classList.add('landing-active');
     setActiveLink(targetId);
-    if (projectTitle) projectTitle.textContent = labelFor(targetId);
-    fadeSlitscan(false);
-    window.scrollTo(0, 0);
+    activeSectionId = targetId;
+    // Stop the slitscan loop as soon as we leave the landing; the observer
+    // resumes it as soon as the landing scrolls back into view.
+    pauseSlitscan();
+  };
+
+  const scrollToSection = (target) => {
+    guardUntil = performance.now() + 600;
+    // Wait one frame so the newly revealed section has a stable layout before
+    // measuring its offset; scrollTo called in the same click tick can be
+    // dropped by the browser before the new document height is applied.
+    requestAnimationFrame(() => {
+      const targetY = Math.max(0, target.getBoundingClientRect().top + window.scrollY);
+      // Instant jump to the section (the section fade supplies the transition);
+      // smooth scrolling can be delayed or dropped while the page repaints.
+      scrollImmediate(targetY);
+    });
   };
 
   const showOnly = async (targetId, { push = true } = {}) => {
@@ -204,41 +240,40 @@ function initMobileProjectRouter() {
     if (busy) return;
     busy = true;
     try {
-      // Misc images are measured against the real section layout, so reveal
-      // the section shell first and then load/place the collage.
       if (targetId === 'misc-section') {
         const target = document.getElementById(targetId);
         if (!target) return;
         applyProjectShell(targetId, target);
+        if (push) pushSection(targetId);
         try {
           await loadMiscImages();
         } catch {
           // keep the shell; a retry happens on the next open
         }
-        window.scrollTo(0, 0);
-        if (push) pushSection(targetId);
+        scrollToSection(target);
         return;
       }
 
-      // Projects load while the landing stays visible, then switch atomically
-      // so the section always exists during the class update.
+      // Projects load while the landing stays visible, then the page scrolls
+      // down to the new section.
       const loaded = await loadProject(targetId);
       const target = loaded || document.getElementById(targetId);
       if (!target) return;
       applyProjectShell(targetId, target);
       if (push) pushSection(targetId);
+      scrollToSection(target);
     } finally {
       busy = false;
     }
   };
 
-  // Back control: return to the landing, preferring real browser history.
-  const goBackToLanding = () => {
-    if (busy) return;
-    if (!isProjectView()) return;
-    if (history.state && history.state.mobileSection) {
-      history.back();
-    } else {
+  const returnThreshold = () =>
+    Math.max(28, (landingSection.offsetHeight || window.innerHeight) * 0.15);
+
+  const maybeReturnToLanding = () => {
+    if (!isMobile() || isProfileOpen() || !activeSectionId) return;
+    if (busy || performance.now() < guardUntil) return;
+    if (window.scrollY <= returnThreshold()) {
       showLanding();
     }
   };
@@ -289,13 +324,10 @@ function initMobileProjectRouter() {
         if (!isMobile()) return;
         const id = link.dataset.section;
         if (!id || id === 'profile' || id === 'misc-section') return;
-        // Build the hidden section ahead of the click; never hide a section
-        // that has just become active in the meantime.
         loadProject(id).then((sec) => {
           if (
             sec &&
             isMobile() &&
-            !isProjectView() &&
             !sec.classList.contains('mobile-active-project')
           ) {
             sec.classList.add('mobile-hidden-project');
@@ -306,11 +338,6 @@ function initMobileProjectRouter() {
     );
   });
 
-  backBtn?.addEventListener('click', (e) => {
-    e.preventDefault();
-    goBackToLanding();
-  });
-
   window.addEventListener('popstate', (e) => {
     if (!isMobile()) return;
     handleHistory(e.state);
@@ -319,14 +346,61 @@ function initMobileProjectRouter() {
   document.addEventListener('keydown', (e) => {
     if (!isMobile() || e.key !== 'Escape') return;
     if (isProfileOpen()) closeProfile();
-    else if (isProjectView()) goBackToLanding();
+    else if (activeSectionId) {
+      if (history.state && history.state.mobileSection) history.back();
+      else showLanding();
+    }
   });
+
+  // Scrolling up to the landing returns to the menu (the project section is
+  // hidden again once the landing is essentially back at the top).
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!isMobile()) {
+        lastScrollY = window.scrollY;
+        return;
+      }
+      const y = window.scrollY;
+      const movingUp = y < lastScrollY - 0.5;
+      lastScrollY = y;
+
+      if (!activeSectionId || isProfileOpen()) return;
+      if (performance.now() < guardUntil) return;
+
+      if (y <= returnThreshold() && (movingUp || y <= 4)) {
+        clearTimeout(returnTimer);
+        returnTimer = setTimeout(maybeReturnToLanding, 150);
+      }
+    },
+    { passive: true }
+  );
+
+  // Pause the slitscan while the landing is offscreen and resume it as soon as
+  // any part of the landing comes back into view (scrolling up or returning).
+  if ('IntersectionObserver' in window) {
+    const homeObserver = new IntersectionObserver(
+      (entries) => {
+        if (!isMobile()) return;
+        entries.forEach((entry) => {
+          if (isProfileOpen()) return;
+          if (entry.isIntersecting) {
+            showSlitscan();
+          } else if (activeSectionId) {
+            pauseSlitscan();
+          }
+        });
+      },
+      { threshold: 0.01 }
+    );
+    homeObserver.observe(landingSection);
+  }
 
   if (isMobile()) {
     hideSections();
     landingSection.classList.add('landing-active');
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
-    fadeSlitscan(true);
+    showSlitscan();
     setHistory(null);
   }
 
@@ -339,6 +413,8 @@ function initMobileProjectRouter() {
       if (nowMobile === lastMobile) return;
       lastMobile = nowMobile;
       if (!nowMobile) {
+        clearTimeout(returnTimer);
+        activeSectionId = null;
         document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
         document
           .querySelectorAll('.profile-fade-in')
@@ -349,13 +425,11 @@ function initMobileProjectRouter() {
             s.classList.remove('mobile-hidden-project', 'mobile-active-project');
           });
         setActiveLink(null);
-        if (projectTitle) projectTitle.textContent = '';
-        fadeSlitscan(true);
+        showSlitscan();
         await reloadAllProjects();
         await loadMiscImages();
       } else {
         showLanding();
-        setHistory(null);
       }
     }, 200);
   });
@@ -367,8 +441,12 @@ function initMobileProjectRouter() {
     const profileOpen = isProfileOpen();
     document.querySelectorAll('.project-section').forEach((s) => s.remove());
     if (profileOpen) return;
-    showLanding();
-    setHistory(null);
+    if (activeSectionId) {
+      showLanding();
+    } else {
+      hideSections();
+      setHistory(null);
+    }
   });
 }
 

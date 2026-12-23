@@ -58,7 +58,7 @@
   }
 
   .gallery-slide--negative.mobile-text-revealed .project-image:not(.negative-overlay) {
-    opacity: 0.55;
+    opacity: 0.28;
   }
 
   .gallery-slide--negative .gallery-side-copy,

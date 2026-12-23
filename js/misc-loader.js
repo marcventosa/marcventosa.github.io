@@ -73,6 +73,12 @@ async function loadMiscImages() {
 
       section.innerHTML = '';
 
+      const mobileHeading = document.createElement('div');
+      mobileHeading.className = 'mobile-section-heading';
+      mobileHeading.setAttribute('aria-hidden', 'true');
+      mobileHeading.textContent = ':~}';
+      section.appendChild(mobileHeading);
+
       const viewportWidth = window.innerWidth;
       const isSmallMobile = viewportWidth <= 600;
 

@@ -5,7 +5,9 @@
   display: none;
 }
 
-.mobile-project-bar {
+/* Mobile-only editorial running head created inside each section; hidden on
+   desktop. */
+.mobile-section-heading {
   display: none;
 }
 
@@ -22,70 +24,34 @@
     --viewport-height: 100dvh;
     /* Shared side gutter for the profile content and the landing nav/aux texts. */
     --mobile-gutter: 2rem;
+    /* Tight editorial gutter for the project/misc view (image + big title). */
+    --mobile-project-gutter: 12px;
   }
 
-  /* Project/misc view replaces the landing with a persistent minimal bar. */
-  body.mobile-project-view #home {
-    display: none !important;
-  }
-
-  /* The bar uses mix-blend-mode: difference, which blends with the backdrop
-     inside .content-wrapper's stacking context. Transparent sections (like the
-     misc collage) would leave the white text blending against nothing and
-     become invisible, so give the wrapper an opaque base. */
-  body.mobile-project-view .content-wrapper {
-    background-color: #fff;
-  }
-
-  body.mobile-project-view .mobile-project-bar {
-    display: flex;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 40;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: calc(0.9rem + env(safe-area-inset-top, 0px)) var(--mobile-gutter) 0;
-    box-sizing: border-box;
-    pointer-events: none;
-    mix-blend-mode: difference;
-    color: #fff;
-  }
-
-  .mobile-project-bar .mobile-back,
-  .mobile-project-bar .mobile-project-title {
+  /* The landing stays at the top of the flow; scrolling up brings it back.
+     Projects/misc open below it and carry their own big running head. */
+  .mobile-section-heading {
+    display: block;
+    position: absolute;
+    top: calc(0.7rem + env(safe-area-inset-top, 0px));
+    left: var(--mobile-project-gutter);
+    right: var(--mobile-project-gutter);
+    z-index: 3;
     font-family: var(--font-family-sans);
-    font-size: clamp(0.72rem, 2.8vw, 0.86rem);
+    font-size: clamp(1.4rem, 7.5vw, 2.1rem);
     font-weight: 500;
+    line-height: 1.05;
     letter-spacing: var(--type-tracking);
-    line-height: 1.1;
     text-transform: var(--title-case);
-    color: inherit;
-  }
-
-  .mobile-project-bar .mobile-back {
-    pointer-events: auto;
-    min-height: 44px;
-    margin: 0;
-    padding: 0.35rem 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    text-align: left;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .mobile-project-bar .mobile-project-title {
+    color: #1a1a1a;
     pointer-events: none;
-    text-align: right;
-    padding: 0.35rem 0;
-    opacity: 0.9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  body.mobile-profile-open .mobile-project-bar {
-    display: none !important;
+  .project-section.has-negative .mobile-section-heading {
+    color: #fff;
   }
 
   .main-header {
@@ -161,6 +127,12 @@
   .landing-active #data-principal,
   #home.landing-active ~ .lang-toggle {
     opacity: 1;
+  }
+
+  /* Keep the project/misc view clean; the language switch lives on the menu. */
+  body.mobile-project-view .lang-toggle {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 
   #landing-nav {
@@ -376,11 +348,17 @@
     min-height: 100dvh !important;
     overflow: visible !important;
     margin-left: 0 !important;
-    padding: 0 !important;
+    /* Reserve the top band for the big running-head title. */
+    padding: calc(3.6rem + env(safe-area-inset-top, 0px)) 0 2rem !important;
+    box-sizing: border-box !important;
     gap: 0;
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
+  }
+
+  #misc-section {
+    padding-top: calc(3.8rem + env(safe-area-inset-top, 0px)) !important;
   }
 
   .project-gallery {
@@ -403,9 +381,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding: 0.25rem 1rem !important;
+    padding: 0.25rem var(--mobile-project-gutter) !important;
     box-sizing: border-box;
     touch-action: pan-y;
+  }
+
+  /* Override the desktop 2rem gutter inside the gallery so the image gets the
+     same tight framing as the big running title. */
+  .project-gallery .gallery-slide {
+    padding: 0.25rem var(--mobile-project-gutter) !important;
   }
 
   /* Short entry transitions: the outgoing slide is hidden immediately, the
@@ -486,12 +470,13 @@
     text-align: left;
   }
 
-  .gallery-slide--portrait {
+  .gallery-slide--portrait,
+  .project-gallery .gallery-slide.gallery-slide--portrait {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
     align-items: center !important;
-    padding: 0.15rem !important;
+    padding: 0.15rem var(--mobile-project-gutter) !important;
     height: auto !important;
     box-sizing: border-box !important;
   }
@@ -568,8 +553,8 @@
     left: 0 !important;
     right: auto !important;
     bottom: 0 !important;
-    width: 82% !important;
-    max-width: 82% !important;
+    width: 92% !important;
+    max-width: 92% !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -581,10 +566,10 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-end !important;
-    gap: 0.45rem !important;
+    gap: 0.35rem !important;
     text-align: left !important;
     margin: 0 !important;
-    padding: 0.9rem !important;
+    padding: 12px !important;
     opacity: 0;
     transform: translateY(6px);
     pointer-events: none;
@@ -608,15 +593,15 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Typography for the overlaid copy: clean sans, ragged-right and
-     comfortable to read on a phone. */
+  /* Typography for the overlaid copy: larger editorial scale, ragged-right,
+     left-aligned like a printed caption. */
   .gallery-slide--portrait .gallery-side-copy .gallery-text-title {
     display: block !important;
-    width: 90% !important;
-    font-size: 16px !important;
+    width: 100% !important;
+    font-size: 21px !important;
     font-weight: 500 !important;
-    line-height: var(--type-leading-snug) !important;
-    margin: 0 0 0.25rem !important;
+    line-height: 1.14 !important;
+    margin: 0 0 0.2rem !important;
     text-align: left !important;
     text-transform: var(--title-case) !important;
     letter-spacing: var(--type-tracking) !important;
@@ -624,9 +609,9 @@
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text-subtitle {
     display: block !important;
-    width: 90% !important;
-    font-size: 14px !important;
-    line-height: 1.4 !important;
+    width: 100% !important;
+    font-size: 15px !important;
+    line-height: 1.35 !important;
     letter-spacing: var(--type-tracking) !important;
     font-weight: 500 !important;
     color: inherit !important;
@@ -637,11 +622,11 @@
 
   .gallery-slide--portrait .gallery-side-copy .gallery-text {
     display: block !important;
-    width: 90% !important;
-    font-size: 14px !important;
-    line-height: 1.45 !important;
+    width: 100% !important;
+    font-size: 16px !important;
+    line-height: 1.4 !important;
     letter-spacing: var(--type-tracking) !important;
-    color: #444 !important;
+    color: #1a1a1a !important;
     font-weight: 500 !important;
     text-align: left !important;
     margin: 0.9rem 0 0.4rem !important;
@@ -781,7 +766,7 @@
   }
 
   .gallery-slide {
-    padding: 0.25rem 1rem !important;
+    padding: 0.25rem var(--mobile-project-gutter) !important;
   }
 
   a:not(.landing-nav-link), button {
