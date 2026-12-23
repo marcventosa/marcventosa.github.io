@@ -29,6 +29,14 @@
     display: none !important;
   }
 
+  /* The bar uses mix-blend-mode: difference, which blends with the backdrop
+     inside .content-wrapper's stacking context. Transparent sections (like the
+     misc collage) would leave the white text blending against nothing and
+     become invisible, so give the wrapper an opaque base. */
+  body.mobile-project-view .content-wrapper {
+    background-color: #fff;
+  }
+
   body.mobile-project-view .mobile-project-bar {
     display: flex;
     position: fixed;
