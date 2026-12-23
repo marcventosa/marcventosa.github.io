@@ -33,14 +33,16 @@
   html,
   body {
     overscroll-behavior-y: none;
-    min-height: 100vh;
   }
 
-  @supports (height: 100lvh) {
-    html,
-    body {
-      min-height: 100lvh;
-    }
+  /* Landing at rest: lock vertical scroll so the menu fits the visible
+     viewport and the language toggle stays glued to the year/date. */
+  html.mobile-landing-lock,
+  html.mobile-landing-lock body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   /* The landing stays at the top of the flow; scrolling up brings it back.
@@ -75,15 +77,23 @@
   }
 
   .landing-section {
-    /* Stable flow height: collapsing/expanding Safari toolbars changes dvh,
-       which would shift the project top and expose a strip of white landing.
-       The visible menu stays anchored in #slitscan-overlay (100dvh). */
+    /* At rest the landing matches the visible viewport exactly (no small
+       scroll). The visible menu stays anchored in #slitscan-overlay (100dvh). */
     height: 100vh;
-    height: 100lvh;
-    min-height: 100lvh;
+    height: 100dvh;
+    min-height: 100dvh;
     /* Explicit white so the landing stays white even while the root is
        painted with the negative field during a peek at the menu. */
     background-color: #fff;
+  }
+
+  /* While a project/misc section is open, keep a stable lvh flow height so
+     collapsing/expanding Safari toolbars never shifts the project top and
+     exposes a white strip above a negative slide. */
+  body.has-mobile-section .landing-section {
+    height: 100vh;
+    height: 100lvh;
+    min-height: 100lvh;
   }
 
   #slitscan-overlay {

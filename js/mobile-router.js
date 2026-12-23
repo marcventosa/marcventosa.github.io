@@ -75,6 +75,19 @@ function initMobileProjectRouter() {
 
   const isProfileOpen = () => document.body.classList.contains('mobile-profile-open');
 
+  // Lock landing scroll when no project is open (no tiny extra scroll, language
+  // toggle glued to the year). While a section is open the landing uses lvh as
+  // stable flow height so Safari's toolbar changes don't move the project top.
+  const setLandingLock = (locked) => {
+    const on = Boolean(locked) && isMobile();
+    document.documentElement.classList.toggle('mobile-landing-lock', on);
+    document.body.classList.toggle('mobile-landing-lock', on);
+  };
+
+  const setHasSection = (has) => {
+    document.body.classList.toggle('has-mobile-section', Boolean(has) && isMobile());
+  };
+
   const scrollImmediate = (y) => {
     const root = document.documentElement;
     const previous = root.style.scrollBehavior;
@@ -149,6 +162,8 @@ function initMobileProjectRouter() {
     landingMode = true;
     hideSections();
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
+    setHasSection(false);
+    setLandingLock(true);
     const profile = document.getElementById('profile');
     if (profile) profile.classList.remove('profile-fade-in');
     landingSection.classList.add('landing-active');
@@ -166,6 +181,8 @@ function initMobileProjectRouter() {
     if (isProfileOpen()) return;
     activeSectionId = null;
     setNegativeSurface(false);
+    setHasSection(false);
+    setLandingLock(true);
     setActiveLink('profile');
     landingSection.classList.remove('landing-active');
     document.body.classList.remove('mobile-project-view');
@@ -205,6 +222,8 @@ function initMobileProjectRouter() {
       document.body.classList.remove('mobile-profile-open', 'mobile-project-view');
       activeSectionId = null;
       landingMode = true;
+      setHasSection(false);
+      setLandingLock(true);
       if (target) {
         target.classList.remove('mobile-active-project');
         target.classList.add('mobile-hidden-project');
@@ -229,6 +248,8 @@ function initMobileProjectRouter() {
 
     document.body.classList.remove('mobile-profile-open');
     document.body.classList.add('mobile-project-view');
+    setHasSection(true);
+    setLandingLock(false);
     landingSection.classList.add('landing-active');
     setActiveLink(targetId);
     activeSectionId = targetId;
@@ -431,6 +452,8 @@ function initMobileProjectRouter() {
     hideSections();
     landingSection.classList.add('landing-active');
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
+    setHasSection(false);
+    setLandingLock(true);
     showSlitscan();
     setHistory(null);
   }
@@ -447,6 +470,8 @@ function initMobileProjectRouter() {
         activeSectionId = null;
         landingMode = true;
         setNegativeSurface(false);
+        setHasSection(false);
+        setLandingLock(false);
         document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
         document
           .querySelectorAll('.profile-fade-in')
