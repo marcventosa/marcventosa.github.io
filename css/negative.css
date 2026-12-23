@@ -33,6 +33,17 @@
 /* On mobile there is no hover scene, but the selected image itself should
    still render as a negative over the section's grained field. */
 @media (max-width: 768px) {
+  /* Paint the root (iOS status-bar safe area and rubber-band overscroll)
+     with the same grained black field so no white band shows around a
+     negative slide. */
+  html.mobile-negative-active,
+  body.mobile-negative-active {
+    background-color: var(--negative-surface) !important;
+    background-image: var(--negative-grain) !important;
+    background-size: 160px 160px;
+    background-repeat: repeat;
+  }
+
   .gallery-slide--negative .project-image:not(.negative-overlay) {
     filter: var(--negative-filter, none) !important;
     mix-blend-mode: lighten;

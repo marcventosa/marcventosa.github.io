@@ -61,6 +61,9 @@
   .landing-section {
     height: 100vh;
     height: 100dvh;
+    /* Explicit white so the landing stays white even while the root is
+       painted with the negative field during a peek at the menu. */
+    background-color: #fff;
   }
 
   #slitscan-overlay {
@@ -347,7 +350,7 @@
     min-height: 100vh !important;
     min-height: 100dvh !important;
     overflow: visible !important;
-    margin-left: 0 !important;
+    margin: 0 !important;
     /* Reserve the top band for the big running-head title. */
     padding: calc(3.6rem + env(safe-area-inset-top, 0px)) 0 2rem !important;
     box-sizing: border-box !important;
@@ -527,11 +530,10 @@
     inset: 0;
     background: linear-gradient(
       to right,
-      rgba(255, 255, 255, 0.95) 0%,
-      rgba(255, 255, 255, 0.93) 60%,
-      rgba(255, 255, 255, 0.86) 75%,
-      rgba(255, 255, 255, 0.5) 88%,
-      rgba(255, 255, 255, 0) 100%
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.88) 65%,
+      rgba(255, 255, 255, 0.8) 88%,
+      rgba(255, 255, 255, 0.55) 100%
     );
     opacity: 0;
     pointer-events: none;
@@ -553,8 +555,8 @@
     left: 0 !important;
     right: auto !important;
     bottom: 0 !important;
-    width: 92% !important;
-    max-width: 92% !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
@@ -569,7 +571,9 @@
     gap: 0.35rem !important;
     text-align: left !important;
     margin: 0 !important;
-    padding: 12px !important;
+    /* Flush with the section edges: the copy shares the same 12px margins as
+       the big running-head title and the image. */
+    padding: 12px 0 !important;
     opacity: 0;
     transform: translateY(6px);
     pointer-events: none;

@@ -668,6 +668,14 @@ function attachGalleryNavigation(section, gallery) {
     if (section.classList.contains('open')) {
       document.body.classList.toggle('negative-scene', isNegative);
     }
+    // Mobile: paint the root (safe areas + rubber-band overscroll) with the
+    // negative field so iOS never flashes white around a negative slide.
+    if (window.innerWidth <= 768 && section.classList.contains('mobile-active-project')) {
+      document.body.classList.toggle('mobile-negative-active', isNegative);
+      document.documentElement.classList.toggle('mobile-negative-active', isNegative);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', isNegative ? '#000000' : '#ffffff');
+    }
     if (isNegative) {
       scheduleNegativeMeasure();
     } else {

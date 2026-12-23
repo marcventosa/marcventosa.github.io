@@ -101,6 +101,17 @@ function initMobileProjectRouter() {
     if (s && typeof s.pause === 'function') s.pause();
   };
 
+  // Keep the root surface (iOS status bar safe area / overscroll) in sync with
+  // the active mobile slide: black grained field for negative slides, white
+  // otherwise.
+  const setNegativeSurface = (active) => {
+    const on = Boolean(active) && isMobile();
+    document.body.classList.toggle('mobile-negative-active', on);
+    document.documentElement.classList.toggle('mobile-negative-active', on);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', on ? '#000000' : '#ffffff');
+  };
+
   const hideSections = () => {
     allHideable().forEach((s) => {
       s.classList.add('mobile-hidden-project');
@@ -134,6 +145,7 @@ function initMobileProjectRouter() {
     if (profile) profile.classList.remove('profile-fade-in');
     landingSection.classList.add('landing-active');
     setActiveLink(null);
+    setNegativeSurface(false);
     showSlitscan();
     scrollImmediate(0);
     setHistory(null);
@@ -145,6 +157,7 @@ function initMobileProjectRouter() {
     if (busy) return;
     if (isProfileOpen()) return;
     activeSectionId = null;
+    setNegativeSurface(false);
     setActiveLink('profile');
     landingSection.classList.remove('landing-active');
     document.body.classList.remove('mobile-project-view');
@@ -190,6 +203,7 @@ function initMobileProjectRouter() {
       }
       landingSection.classList.add('landing-active');
       setActiveLink(null);
+      setNegativeSurface(false);
       showSlitscan();
       setHistory(null);
     }, 600);
@@ -211,6 +225,7 @@ function initMobileProjectRouter() {
     setActiveLink(targetId);
     activeSectionId = targetId;
     landingMode = false;
+    setNegativeSurface(target.classList.contains('has-negative'));
     // Stop the slitscan loop as soon as we leave the landing; the observer
     // resumes it as soon as the landing scrolls back into view.
     pauseSlitscan();
@@ -399,8 +414,9 @@ function initMobileProjectRouter() {
       if (nowMobile === lastMobile) return;
       lastMobile = nowMobile;
       if (!nowMobile) {
-        clearTimeout(returnTimer);
         activeSectionId = null;
+        landingMode = true;
+        setNegativeSurface(false);
         document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
         document
           .querySelectorAll('.profile-fade-in')
