@@ -538,8 +538,8 @@
     box-sizing: border-box !important;
   }
 
-  /* Text slides: the gallery scrolls with the page and any text that overflows
-     the image is not clipped, so the slide must grow to fit it. */
+  /* Text slides must not add their own viewport height on top of the section
+     padding (that allowed ~74px of extra scroll on ZIG-ZAM and friends). */
   .project-gallery:has(.gallery-side-copy) {
     overflow-x: clip !important;
     overflow-y: visible !important;
@@ -547,8 +547,7 @@
 
   .gallery-slide:has(.gallery-side-copy) {
     overflow: visible !important;
-    min-height: 100vh;
-    min-height: 100lvh;
+    min-height: 0 !important;
     display: flex !important;
   }
 
