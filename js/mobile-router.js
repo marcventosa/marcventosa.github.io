@@ -383,7 +383,7 @@ function initMobileProjectRouter() {
   const syncLandingFromScroll = () => {
     if (!isMobile() || isProfileOpen() || !activeSectionId) return;
     const landingHeight = landingSection.offsetHeight || window.innerHeight;
-    const atLanding = window.scrollY <= landingHeight * 0.5;
+    const atLanding = window.scrollY <= landingHeight * 0.15;
     if (atLanding === landingMode) return;
     landingMode = atLanding;
     document.body.classList.toggle('mobile-project-view', !atLanding);
