@@ -37,19 +37,18 @@
      with the same grained black field so no white band shows around a
      negative slide. Also declare a dark color scheme so Safari tints its
      status bar / toolbar areas dark instead of white. */
+  /* On mobile every layer of the negative field uses the same flat pure
+     black (no grain): iOS paints the SVG grain differently on fixed/root
+     layers, which exposed mismatched gray/black bands behind the image. */
   html.mobile-negative-active {
     color-scheme: dark;
-    background-color: var(--negative-surface) !important;
-    background-image: var(--negative-grain) !important;
-    background-size: 160px 160px;
-    background-repeat: repeat;
+    background-color: #000 !important;
+    background-image: none !important;
   }
 
   body.mobile-negative-active {
-    background-color: var(--negative-surface) !important;
-    background-image: var(--negative-grain) !important;
-    background-size: 160px 160px;
-    background-repeat: repeat;
+    background-color: #000 !important;
+    background-image: none !important;
     min-height: 100lvh;
   }
 
@@ -64,10 +63,8 @@
     bottom: -120px;
     z-index: 0;
     pointer-events: none;
-    background-color: var(--negative-surface);
-    background-image: var(--negative-grain);
-    background-size: 160px 160px;
-    background-repeat: repeat;
+    background-color: #000;
+    background-image: none;
   }
 
   /* Safari 26/27 tints its status bar / bottom toolbar from opaque fixed
@@ -80,10 +77,8 @@
     right: 0;
     z-index: 9999;
     pointer-events: none;
-    background-color: var(--negative-surface);
-    background-image: var(--negative-grain);
-    background-size: 160px 160px;
-    background-repeat: repeat;
+    background-color: #000;
+    background-image: none;
   }
 
   .negative-edge--top {
@@ -112,11 +107,8 @@
      The field switches with the slide (no colour fade) so the image never
      shows as a rectangle while the surrounding section catches up. */
   .project-section.has-negative {
-    background-color: var(--negative-surface);
-    background-image: var(--negative-grain);
-    background-size: 160px 160px;
-    background-repeat: repeat;
-    background-blend-mode: normal;
+    background-color: #000 !important;
+    background-image: none !important;
   }
 
   /* Negative slides keep their own field instead of the white wash used by
