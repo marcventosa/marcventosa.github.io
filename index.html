@@ -31,8 +31,20 @@
 <body>
     <script>
       (function () {
-        if (window.innerWidth > 768) {
-          document.documentElement.classList.add('overlay-mode');
+        var width = window.innerWidth;
+        var mode = width <= 768 ? 'compact' : width <= 1024 ? 'tablet' : 'desktop';
+        var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        var root = document.documentElement;
+        root.classList.add('layout-' + mode);
+        root.classList.toggle('pointer-fine', fine);
+        root.classList.toggle('pointer-coarse', !fine);
+        root.classList.toggle(
+          'is-touch',
+          (navigator.maxTouchPoints || 0) > 0 ||
+            window.matchMedia('(pointer: coarse)').matches
+        );
+        if (width > 768) {
+          root.classList.add('overlay-mode');
           document.body.classList.add('overlay-mode');
         }
       })();

@@ -1,6 +1,8 @@
 // Authentic Cargo.site Slitscan Implementation
 // Based on comprehensive analysis of reference implementation from slitscan-root-info
 
+import { isCompact } from './viewport.js';
+
 class CargoSlitScan {
   constructor(options) {
     // Configuration with authentic Cargo.site defaults from reference implementation
@@ -27,7 +29,7 @@ class CargoSlitScan {
     // Initialize state
     this.isVisible = true;
     this.isPaused = false;
-    this.isMobile = window.innerWidth <= 768;
+    this.isMobile = isCompact();
     
     // Animation variables
     this.animationId = null;
@@ -175,6 +177,8 @@ class CargoSlitScan {
     
     // Window resize handler
     const handleResize = () => {
+      this.isMobile = isCompact();
+      this.frameRate = this.isMobile ? 1000 / 30 : 1000 / 300;
       // Calculate new width/height, but clamp to maxRenderWidth/Height
       let width = window.innerWidth;
       let height = window.innerHeight;

@@ -1,5 +1,6 @@
 import { getManifest, getCrops, resolveImageSrc, buildSrcset } from './image-helper.js';
 import { getLang, initLangToggle } from './i18n.js';
+import { isCompact, isFinePointer } from './viewport.js';
 
 const GALLERY_SIZES = '(max-width: 768px) 100vw, 70vw';
 // Negative line drawings (CAD) lose their fine lines when downscaled, so they
@@ -43,7 +44,7 @@ function ensureNegativeEdgeStrips() {
 // white landing above it). This avoids dark status-bar text on the white menu
 // and gives Safari an opaque fixed strip to tint its toolbars with.
 export function syncMobileNegativeSurface() {
-  const mobile = window.innerWidth <= 768;
+  const mobile = isCompact();
   const activeSection = document.querySelector('.project-section.mobile-active-project');
   const isNegative =
     mobile && !!activeSection && activeSection.classList.contains('has-negative');
@@ -360,7 +361,7 @@ function activateImage(img) {
 // by CSS, so skip downloading/decoding a second copy of the image.
 function activateSlideImage(img, priority = 'low') {
   if (!img) return;
-  if (window.innerWidth <= 768 && img.classList.contains('negative-overlay')) return;
+  if (isCompact() && img.classList.contains('negative-overlay')) return;
   if ('fetchPriority' in img) img.fetchPriority = priority;
   activateImage(img);
   if (typeof img.decode === 'function') img.decode().catch(() => {});
@@ -441,7 +442,7 @@ function applyImageLayout(slide, item, projectLayout = {}, imageHeight = null, t
     if (textSide === 'right') slide.classList.add('gallery-slide--text-right');
     if (textSide === 'left') slide.classList.add('gallery-slide--text-left');
 
-    const isMobile = window.innerWidth <= 768;
+    const isMobile = isCompact();
 
     // Tall (portrait) images should be bound by height, not by the narrow
     // column width, so they fill --portrait-h instead of leaving margins.
@@ -737,7 +738,7 @@ function attachGalleryNavigation(section, gallery) {
     }
     // Mobile: paint the root (safe areas + rubber-band overscroll) with the
     // negative field so iOS never flashes white around a negative slide.
-    if (window.innerWidth <= 768 && section.classList.contains('mobile-active-project')) {
+    if (isCompact() && section.classList.contains('mobile-active-project')) {
       syncMobileNegativeSurface();
     }
     if (isNegative) {
@@ -750,7 +751,7 @@ function attachGalleryNavigation(section, gallery) {
   // On desktop, the negative scene is a hover state: the right half (the
   // "next" click zone) shows the negative, the left half shows the original.
   // Moving right to advance therefore reveals it automatically.
-  const hoverCapable = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const hoverCapable = isFinePointer();
 
   function setNegativeHoverFromPointer(clientX) {
     if (!hoverCapable || !section.classList.contains('has-negative')) {
@@ -766,7 +767,7 @@ function attachGalleryNavigation(section, gallery) {
   // the image (overlaid, faded in). Desktop never reveals, so this is a no-op
   // there and the existing desktop behavior is preserved.
   function hasRevealableText(slide) {
-    return window.innerWidth <= 768 && !!slide.querySelector('.gallery-side-copy');
+    return isCompact() && !!slide.querySelector('.gallery-side-copy');
   }
 
   function isRevealed(slide) {
@@ -781,7 +782,7 @@ function attachGalleryNavigation(section, gallery) {
     if (!copy) return;
     copy.style.removeProperty('--copy-max-height');
     copy.classList.remove('copy-scroll');
-    if (window.innerWidth > 768) return;
+    if (!isCompact()) return;
 
     const rect = copy.getBoundingClientRect();
     if (!rect.height) return;
@@ -866,9 +867,9 @@ function attachGalleryNavigation(section, gallery) {
     // A new slide starts at the top of its project on mobile (a tall text
     // slide may have scrolled the page down before swiping). The landing sits
     // above the project, so align to the section, never to the document top.
-    if (window.innerWidth <= 768) {
+    if (isCompact()) {
       requestAnimationFrame(() => {
-        if (window.innerWidth > 768) return;
+        if (!isCompact()) return;
         const sectionTop = section.getBoundingClientRect().top + window.scrollY;
         if (Math.abs(window.scrollY - sectionTop) < 2) return;
         const root = document.documentElement;
@@ -902,7 +903,7 @@ function attachGalleryNavigation(section, gallery) {
   section.addEventListener('click', (event) => {
     // On mobile, only a scrollable long-copy block catches taps (so the user
     // can scroll/select inside it). Normal revealed copy still advances.
-    if (window.innerWidth <= 768) {
+    if (isCompact()) {
       if (event.target.closest && event.target.closest('.gallery-side-copy.copy-scroll')) return;
       if (suppressNextClick) {
         suppressNextClick = false;
@@ -950,7 +951,7 @@ function attachGalleryNavigation(section, gallery) {
   }
 
   section.addEventListener('touchstart', (event) => {
-    if (window.innerWidth > 768) return;
+    if (!isCompact()) return;
     const t = event.changedTouches[0];
     touchStartX = t.clientX;
     touchStartY = t.clientY;
@@ -963,7 +964,7 @@ function attachGalleryNavigation(section, gallery) {
   }, { passive: true });
 
   section.addEventListener('touchmove', (event) => {
-    if (window.innerWidth > 768 || touchInCopy) return;
+    if (!isCompact() || touchInCopy) return;
     const t = event.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
@@ -982,7 +983,7 @@ function attachGalleryNavigation(section, gallery) {
   }, { passive: true });
 
   section.addEventListener('touchend', (event) => {
-    if (window.innerWidth > 768) return;
+    if (!isCompact()) return;
     const t = event.changedTouches[0];
     const dx = t.clientX - touchStartX;
     const dy = t.clientY - touchStartY;
@@ -1030,7 +1031,7 @@ function attachGalleryNavigation(section, gallery) {
   window.addEventListener('resize', () => {
     scheduleNegativeMeasure();
     const active = slidesList()[currentIndex];
-    if (window.innerWidth > 768) {
+    if (!isCompact()) {
       if (active) {
         active
           .querySelectorAll('.negative-overlay')
@@ -1045,7 +1046,7 @@ function attachGalleryNavigation(section, gallery) {
   window.visualViewport?.addEventListener(
     'resize',
     () => {
-      if (window.innerWidth > 768) return;
+      if (!isCompact()) return;
       cancelAnimationFrame(copyViewportFrame);
       copyViewportFrame = requestAnimationFrame(() => {
         const active = slidesList()[currentIndex];
@@ -1129,7 +1130,7 @@ async function buildProjectSection(project) {
         img.className = 'project-image';
         const filt = item.negative ? baseFilter(item) : imageFilter(item);
         if (filt) img.style.filter = filt;
-        const isMobileImg = window.innerWidth <= 768;
+        const isMobileImg = isCompact();
         const h = (typeof heights[idx] === 'number') ? heights[idx] : null;
         img.style.width = isMobileImg ? '100%' : '50%';
         img.style.height = 'auto';
@@ -1162,7 +1163,7 @@ async function buildProjectSection(project) {
       img.className = 'project-image';
       const filt = item.negative ? baseFilter(item) : imageFilter(item);
       if (filt) img.style.filter = filt;
-      const isMobileImg = window.innerWidth <= 768;
+      const isMobileImg = isCompact();
       img.style.width = isMobileImg ? '100%' : 'auto';
       img.style.height = 'auto';
       if (!isMobileImg) {
@@ -1214,7 +1215,7 @@ async function buildProjectSection(project) {
     gallery.appendChild(slide);
   });
 
-  if (window.innerWidth > 768) {
+  if (!isCompact()) {
     section.style.height = '100vh';
     section.style.display = 'flex';
     section.style.flexDirection = 'column';
@@ -1301,7 +1302,7 @@ async function reloadAllProjects() {
   const mainContent = document.querySelector('.main-content');
   if (!mainContent) return;
   mainContent.querySelectorAll('.project-section').forEach((s) => s.remove());
-  if (window.innerWidth > 768) {
+  if (!isCompact()) {
     await loadAllProjects();
   }
 }
@@ -1319,6 +1320,6 @@ if (import.meta.hot) {
 initLangToggle();
 ensureProjectNav();
 
-if (window.innerWidth > 768) {
+if (!isCompact()) {
   loadAllProjects();
 }

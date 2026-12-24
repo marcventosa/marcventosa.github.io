@@ -1,5 +1,6 @@
 // Main Application Initialization
 import { getLang } from './i18n.js';
+import { isCompact } from './viewport.js';
 
 /*class VentosaApp {
     constructor() {
@@ -520,7 +521,7 @@ window.addEventListener('languagechange', loadProfileContent);
 // button, without overlapping Parlem. Desktop only; the mobile layout uses its
 // own static stacking.
 function alignProfileLeftColumn() {
-  if (!window.matchMedia('(min-width: 769px)').matches) return;
+  if (isCompact()) return;
   const section = document.querySelector('.profile-section');
   const content = document.querySelector('.profile-content');
   const parlem = document.querySelector('.profile-content-column:first-child');
@@ -582,7 +583,7 @@ if (profileImage) profileImage.addEventListener('load', alignProfileLeftColumn);
 
   //////////////// Scroll Snap (desktop only)
  document.addEventListener('DOMContentLoaded', () => {
-  if (window.innerWidth <= 768) return;
+  if (isCompact()) return;
   // Get all project sections
   const sections = document.querySelectorAll('.project-section');
   if (!sections.length) return;

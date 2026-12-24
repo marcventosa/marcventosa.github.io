@@ -3,10 +3,13 @@
 
 import { loadProject, reloadAllProjects, ensureProjectNav } from './project-loader.js';
 import { loadMiscImages } from './misc-loader.js';
+import { isCompact } from './viewport.js';
 
 const OVERLAY_MODE = true;
-const DESKTOP_BP = 768;
-const isDesktop = () => window.innerWidth > DESKTOP_BP;
+// Until the dedicated tablet layout exists (Phase 2), every width above the
+// compact breakpoint keeps the overlay experience (landscape/portrait tablets
+// included); touch-specific behaviour is handled separately via capability.
+const isDesktop = () => !isCompact();
 
 let activeId = null;
 

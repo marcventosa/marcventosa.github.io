@@ -10,10 +10,10 @@ import {
   reloadAllProjects,
   syncMobileNegativeSurface
 } from './project-loader.js';
-import { loadMiscImages } from './misc-loader.js';
+import { loadMiscImages, reloadMiscImages } from './misc-loader.js';
+import { isCompact } from './viewport.js';
 
-const MOBILE_BP = 768;
-const isMobile = () => window.innerWidth <= MOBILE_BP;
+const isMobile = () => isCompact();
 
 async function buildLandingNav() {
   const overlay = document.getElementById('slitscan-overlay');
@@ -484,9 +484,14 @@ function initMobileProjectRouter() {
         setActiveLink(null);
         showSlitscan();
         await reloadAllProjects();
-        await loadMiscImages();
+        if (document.querySelector('#misc-section .misc-mini-gallery')) {
+          await reloadMiscImages();
+        }
       } else {
         showLanding();
+        if (document.querySelector('#misc-section .misc-mini-gallery')) {
+          await reloadMiscImages();
+        }
       }
     }, 200);
   });

@@ -1,6 +1,7 @@
 // Load misc.json and scatter images as a floating, non-overlapping collage
 
 import { getManifest, getCrops, resolveImageSrc, buildSrcset } from './image-helper.js';
+import { isCompact } from './viewport.js';
 
 const rand = (min, max) => Math.random() * (max - min) + min;
 
@@ -22,7 +23,7 @@ const DRIFT_BUFFER = 24;
 const MISC_SIZES = '(max-width: 600px) 50vw, 300px';
 
 function baseCardWidth(viewportWidth) {
-  if (viewportWidth <= 768) {
+  if (isCompact(viewportWidth)) {
     return { base: Math.min(viewportWidth * 0.34, 140), minWidth: 96 };
   }
   if (viewportWidth <= 900) return { base: Math.min(viewportWidth * 0.36, 240), minWidth: 150 };
@@ -51,6 +52,8 @@ function fitImage(img) {
 }
 
 let miscPromise = null;
+let miscCleanup = null;
+let loadGeneration = 0;
 
 // Desktop motion: cards drift continuously on their own (two superposed sine
 // waves per axis + slight tilt) and react to the cursor, while a small
@@ -176,7 +179,7 @@ function enableMiscMotion(section, cards, prefersReducedMotion) {
 
     // Resolve rectangle overlaps by projecting cards apart along the axis of
     // least penetration, then keep them inside the section bounds.
-    for (let iter = 0; iter < 8; iter++) {
+    for (let iter = 0; iter < 24; iter++) {
       let hadOverlap = false;
       for (let i = 0; i < positions.length; i++) {
         const a = positions[i];
@@ -266,32 +269,29 @@ function enableMiscMotion(section, cards, prefersReducedMotion) {
     startLoop();
   };
 
-  section.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      updatePointer(e.clientX, e.clientY);
-    },
-    { passive: true }
-  );
-
-  section.addEventListener(
-    'pointermove',
-    (e) => {
-      if (e.pointerType === 'touch' && e.buttons === 0) return;
-      updatePointer(e.clientX, e.clientY);
-    },
-    { passive: true }
-  );
-
-  section.addEventListener('pointerleave', releasePointer);
-  section.addEventListener('pointerup', (e) => {
+  const onPointerDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    updatePointer(e.clientX, e.clientY);
+  };
+  const onPointerMove = (e) => {
+    if (e.pointerType === 'touch' && e.buttons === 0) return;
+    updatePointer(e.clientX, e.clientY);
+  };
+  const onPointerLeave = releasePointer;
+  const onPointerUp = (e) => {
     if (e.pointerType !== 'mouse') releasePointer();
-  });
-  section.addEventListener('pointercancel', releasePointer);
+  };
+  const onPointerCancel = releasePointer;
 
+  section.addEventListener('pointerdown', onPointerDown, { passive: true });
+  section.addEventListener('pointermove', onPointerMove, { passive: true });
+  section.addEventListener('pointerleave', onPointerLeave);
+  section.addEventListener('pointerup', onPointerUp);
+  section.addEventListener('pointercancel', onPointerCancel);
+
+  let observer = null;
   if ('MutationObserver' in window) {
-    const observer = new MutationObserver(startLoop);
+    observer = new MutationObserver(startLoop);
     observer.observe(section, { attributes: true, attributeFilter: ['class'] });
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
@@ -299,11 +299,37 @@ function enableMiscMotion(section, cards, prefersReducedMotion) {
   window.addEventListener('scroll', startLoop, { passive: true });
   window.addEventListener('resize', startLoop);
   if (!prefersReducedMotion) startLoop();
+
+  return () => {
+    if (rafId != null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    section.removeEventListener('pointerdown', onPointerDown);
+    section.removeEventListener('pointermove', onPointerMove);
+    section.removeEventListener('pointerleave', onPointerLeave);
+    section.removeEventListener('pointerup', onPointerUp);
+    section.removeEventListener('pointercancel', onPointerCancel);
+    observer?.disconnect();
+    document.removeEventListener('visibilitychange', startLoop);
+    window.removeEventListener('scroll', startLoop);
+    window.removeEventListener('resize', startLoop);
+    section.classList.remove('misc-interactive');
+  };
 }
 
-async function loadMiscImages() {
-  if (miscPromise) return miscPromise;
+async function loadMiscImages(force = false) {
+  if (miscPromise && !force) return miscPromise;
+  if (force) {
+    if (miscCleanup) {
+      const cleanup = miscCleanup;
+      miscCleanup = null;
+      cleanup();
+    }
+    miscPromise = null;
+  }
 
+  const generation = ++loadGeneration;
   miscPromise = (async () => {
     const section = document.getElementById('misc-section');
     if (!section) return;
@@ -314,10 +340,17 @@ async function loadMiscImages() {
       const response = await fetch('misc.json');
       if (!response.ok) return;
       const groups = await response.json();
+      if (generation !== loadGeneration) return;
 
       const [manifest, crops] = await Promise.all([getManifest(), getCrops()]);
+      if (generation !== loadGeneration) return;
 
       section.innerHTML = '';
+      const cleanups = [];
+      miscCleanup = () => {
+        cleanups.forEach((fn) => fn());
+        section.classList.remove('misc-interactive');
+      };
 
       const mobileHeading = document.createElement('div');
       mobileHeading.className = 'mobile-section-heading';
@@ -380,6 +413,10 @@ async function loadMiscImages() {
         const galleryDiv = document.createElement('div');
         galleryDiv.className = 'misc-mini-gallery';
         galleryDiv.style.position = 'absolute';
+        cleanups.push(() => {
+          galleryDiv.style.translate = '';
+          galleryDiv.style.rotate = '';
+        });
 
         galleryDiv.style.setProperty('--z', String(1 + Math.floor(Math.random() * 20)));
         galleryDiv.style.setProperty('--card-scale', rand(minScale, maxScale).toFixed(2));
@@ -563,8 +600,9 @@ async function loadMiscImages() {
 
           // Only rotate cards that are on screen, and pause while the tab is
           // hidden (avoids downloading images the user can't see).
+          let cardObserver = null;
           if ('IntersectionObserver' in window) {
-            const cardObserver = new IntersectionObserver(
+            cardObserver = new IntersectionObserver(
               (entries) => {
                 entries.forEach((entry) => {
                   inView = entry.isIntersecting;
@@ -582,15 +620,22 @@ async function loadMiscImages() {
             inView = true;
             scheduleNext();
           }
-          document.addEventListener('visibilitychange', () => {
+          const onVisibilityChange = () => {
             if (document.hidden) stopRotation();
             else if (inView && !rotateTimer) scheduleNext();
+          };
+          document.addEventListener('visibilitychange', onVisibilityChange);
+          cleanups.push(() => {
+            stopRotation();
+            cardObserver?.disconnect();
+            document.removeEventListener('visibilitychange', onVisibilityChange);
           });
         }
       });
 
       if (!prefersReducedMotion && interactiveCards.length) {
-        enableMiscMotion(section, interactiveCards, prefersReducedMotion);
+        const stopMotion = enableMiscMotion(section, interactiveCards, prefersReducedMotion);
+        if (typeof stopMotion === 'function') cleanups.push(stopMotion);
       }
     } catch (e) {
       console.error('Could not load misc images:', e);
@@ -600,9 +645,13 @@ async function loadMiscImages() {
   return miscPromise;
 }
 
-export { loadMiscImages };
+function reloadMiscImages() {
+  return loadMiscImages(true);
+}
 
-if (window.innerWidth > 768) {
+export { loadMiscImages, reloadMiscImages };
+
+if (!isCompact()) {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', loadMiscImages);
   } else {
