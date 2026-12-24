@@ -23,11 +23,6 @@
         }
       },
       {
-        "src": "images/gravetats/construc..png",
-        "alt": "Gravetats - Construcció",
-        "imageHeight": 100
-      },
-      {
         "src": "images/gravetats/emplaç-.png",
         "alt": "Gravetats - Emplaçament",
         "text": "text1",
@@ -43,17 +38,32 @@
         "textSide": "left"
       },
       {
-        "src": "images/gravetats/gravetats.png",
-        "alt": "Gravetats - Gravetats",
+        "src": "images/gravetats/gravetats.gif",
+        "alt": "gravetats.gif",
         "imageHeight": 100
       },
       {
+        "src": "images/gravetats/collage-patis.png",
+        "alt": "collage-patis.png",
+        "imageHeight": 50
+      },
+      {
         "src": [
-          "images/gravetats/habitar.png",
-          "images/gravetats/gravetats.png"
+          "images/gravetats/habitar.png"
         ],
-        "alt": "ff",
+        "alt": "",
         "imageHeight": 90
+      },
+      {
+        "src": "images/gravetats/agregacions.gif",
+        "alt": "agregacions.gif",
+        "imageHeight": 70,
+        "bw": true
+      },
+      {
+        "src": "images/gravetats/construc..png",
+        "alt": "Gravetats - Construcció",
+        "imageHeight": 100
       }
     ],
     "label": "GRAVETATS"
@@ -96,9 +106,9 @@
         "imageHeight": 60
       },
       {
-        "src": "images/neoenvelat/retall-envelats.png",
-        "alt": "retall-envelats.png",
-        "imageHeight": 60
+        "src": "images/neoenvelat/envelat-badalona-1935.jpg",
+        "alt": "envelat-badalona-1935.jpg",
+        "caption": "ALBARDANER, Francesc i MAÑÀ, Josep. Arquitectura de l'envelat. Dins: L'Envelat: arquitectura singular i símbol de la festa major. Barcelona: Generalitat de Catalunya, 2017, p. 24"
       }
     ],
     "label": "NEOENVELAT"
@@ -171,6 +181,21 @@
         "imageHeight": 100,
         "textSide": "left",
         "text": "text1"
+      },
+      {
+        "src": "images/ZIG-ZAM/secció-nova.png",
+        "alt": "secció-nova.png",
+        "imageHeight": 100
+      },
+      {
+        "src": "images/ZIG-ZAM/vista 2.png",
+        "alt": "vista 2.png",
+        "imageHeight": 40
+      },
+      {
+        "src": "images/ZIG-ZAM/vista5-marti.png",
+        "alt": "vista5-marti.png",
+        "imageHeight": 40
       }
     ]
   },

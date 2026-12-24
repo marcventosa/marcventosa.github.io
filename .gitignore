@@ -1,3 +1,12 @@
 node_modules/
 .env
 pdfs/
+
+# Heavy source originals kept local only; the WebP variants are committed.
+/images/ZIG-ZAM/vista1-porta.png
+/images/ZIG-ZAM/vista 2.png
+/images/ZIG-ZAM/vista 3 - victor hugo marc.png
+/images/ZIG-ZAM/vista4-marti.png
+/images/ZIG-ZAM/vista5-marti.png
+/images/ZIG-ZAM/vista6-marti.png
+/images/gravetats/collage-patis.png

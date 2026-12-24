@@ -10,5 +10,29 @@
     },
     "width": 3217,
     "height": 4678
+  },
+  "images/ZIG-ZAM/secció-nova.png": {
+    "source": "images/ZIG-ZAM/secció-nova.png",
+    "output": "images/ZIG-ZAM/crops/secció-nova.png",
+    "crop": {
+      "x": 0,
+      "y": 0.02376599634369287,
+      "w": 1,
+      "h": 0.9542961608775136
+    },
+    "width": 6623,
+    "height": 4464
+  },
+  "images/envoltura/BP3RIBAS (1)-1_peces.png": {
+    "source": "images/envoltura/BP3RIBAS (1)-1_peces.png",
+    "output": "images/envoltura/crops/BP3RIBAS (1)-1_peces.png",
+    "crop": {
+      "x": 0,
+      "y": 0.031078610603290677,
+      "w": 1,
+      "h": 0.9616087751371115
+    },
+    "width": 7929,
+    "height": 5924
   }
 }

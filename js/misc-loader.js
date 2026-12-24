@@ -1,4 +1,4 @@
-// Load misc.json and scatter images as a freely floating, overlapping collage
+// Load misc.json and scatter images as a floating, non-overlapping collage
 
 import { getManifest, getCrops, resolveImageSrc, buildSrcset } from './image-helper.js';
 
@@ -18,8 +18,7 @@ function miscImageFilter(item) {
   return parts.join(' ') || 'none';
 }
 
-const DRIFT_BUFFER = 48;
-const MAX_VERTICAL_DRIFT = 20;
+const DRIFT_BUFFER = 24;
 const MISC_SIZES = '(max-width: 600px) 50vw, 300px';
 
 function baseCardWidth(viewportWidth) {
@@ -28,10 +27,6 @@ function baseCardWidth(viewportWidth) {
   }
   if (viewportWidth <= 900) return { base: Math.min(viewportWidth * 0.36, 240), minWidth: 150 };
   return { base: Math.min(viewportWidth * 0.24, 280), minWidth: 180 };
-}
-
-function inflateRect(rect, dx, dy) {
-  return { left: rect.left - dx, top: rect.top - dy, w: rect.w + dx * 2, h: rect.h + dy * 2 };
 }
 
 function intersectionArea(a, b) {
@@ -56,6 +51,255 @@ function fitImage(img) {
 }
 
 let miscPromise = null;
+
+// Desktop motion: cards drift continuously on their own (two superposed sine
+// waves per axis + slight tilt) and react to the cursor, while a small
+// collision solver keeps their rectangles separated (no overlaps) and inside
+// the section. Runs on rAF only while the section is actually visible.
+function enableMiscMotion(section, cards, prefersReducedMotion) {
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const twoPi = Math.PI * 2;
+  const wave = (t, period, phase) => Math.sin((t / period) * twoPi + phase);
+
+  const EDGE = 6;
+  const GAP = 14;
+
+  let targetX = 0;
+  let targetY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let pointerTarget = null;
+  let pointerX = 0;
+  let pointerY = 0;
+  let pointerPrimed = false;
+  let strength = 0;
+  let strengthTarget = 0;
+  let rafId = null;
+  let lastTime = 0;
+
+  const isActive = () => {
+    if (document.hidden) return false;
+    if (document.body.classList.contains('overlay-mode')) {
+      return section.classList.contains('open');
+    }
+    const r = section.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+  };
+
+  const frame = (now) => {
+    rafId = null;
+    if (!isActive()) return;
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    const t = now / 1000;
+
+    const ease = 1 - Math.exp(-5.5 * dt);
+    currentX += (targetX - currentX) * ease;
+    currentY += (targetY - currentY) * ease;
+    strength += (strengthTarget - strength) * ease;
+
+    if (pointerTarget) {
+      if (!pointerPrimed) {
+        pointerX = pointerTarget.x;
+        pointerY = pointerTarget.y;
+        pointerPrimed = true;
+      } else {
+        const pe = 1 - Math.exp(-7 * dt);
+        pointerX += (pointerTarget.x - pointerX) * pe;
+        pointerY += (pointerTarget.y - pointerY) * pe;
+      }
+    }
+    if (strengthTarget === 0 && strength < 0.002) {
+      strength = 0;
+      pointerPrimed = false;
+      pointerTarget = null;
+    }
+
+    const width = section.clientWidth || window.innerWidth;
+    const height = section.clientHeight || window.innerHeight;
+    const radius = Math.max(280, Math.min(width, height) * 0.62);
+
+    const positions = cards.map((card) => {
+      const el = card.el;
+      const left = el.offsetLeft;
+      const top = el.offsetTop;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+
+      const ax =
+        card.ampX *
+        (0.78 * wave(t, card.periodX, card.phaseX) +
+          0.22 * wave(t, card.periodX * 0.47, card.phaseX2));
+      const ay =
+        card.ampY *
+        (0.75 * wave(t, card.periodY, card.phaseY) +
+          0.25 * wave(t, card.periodY * 0.53, card.phaseY2));
+      const rot =
+        card.tilt *
+        (0.72 * wave(t, card.periodTilt, card.phaseTilt) +
+          0.28 * wave(t, card.periodTilt * 0.41, card.phaseTilt2));
+
+      let dx = ax + currentX * 30 * card.depth;
+      let dy = ay + currentY * 20 * card.depth;
+
+      if (pointerTarget && strength > 0.001) {
+        const px = pointerX - (left + w / 2);
+        const py = pointerY - (top + h / 2);
+        const dist = Math.hypot(px, py);
+        if (dist < radius && dist > 0.001) {
+          const near = 1 - dist / radius;
+          const influence = near * near * (3 - 2 * near) * strength;
+          dx += (px / dist) * influence * 16;
+          dy += (py / dist) * influence * 12;
+        }
+      }
+
+      const rad = (Math.abs(rot) * Math.PI) / 180;
+      const hw = (w * Math.cos(rad) + h * Math.sin(rad)) / 2;
+      const hh = (h * Math.cos(rad) + w * Math.sin(rad)) / 2;
+
+      return {
+        card,
+        el,
+        left,
+        top,
+        w,
+        h,
+        rot,
+        hw,
+        hh,
+        cx: left + w / 2 + dx,
+        cy: top + h / 2 + dy
+      };
+    });
+
+    // Resolve rectangle overlaps by projecting cards apart along the axis of
+    // least penetration, then keep them inside the section bounds.
+    for (let iter = 0; iter < 8; iter++) {
+      let hadOverlap = false;
+      for (let i = 0; i < positions.length; i++) {
+        const a = positions[i];
+        for (let j = i + 1; j < positions.length; j++) {
+          const b = positions[j];
+          const dx = b.cx - a.cx;
+          const dy = b.cy - a.cy;
+          const minX = a.hw + b.hw + GAP;
+          const minY = a.hh + b.hh + GAP;
+          const ox = minX - Math.abs(dx);
+          const oy = minY - Math.abs(dy);
+          if (ox > 0.01 && oy > 0.01) {
+            hadOverlap = true;
+            if (ox < oy) {
+              const push = ox / 2;
+              const sign = dx >= 0 ? 1 : -1;
+              a.cx -= sign * push;
+              b.cx += sign * push;
+            } else {
+              const push = oy / 2;
+              const sign = dy >= 0 ? 1 : -1;
+              a.cy -= sign * push;
+              b.cy += sign * push;
+            }
+          }
+        }
+      }
+      for (const p of positions) {
+        const minX = EDGE + p.hw;
+        const maxX = width - EDGE - p.hw;
+        p.cx = minX <= maxX ? clamp(p.cx, minX, maxX) : (minX + maxX) / 2;
+        const minY = EDGE + p.hh;
+        const maxY = height - EDGE - p.hh;
+        p.cy = minY <= maxY ? clamp(p.cy, minY, maxY) : (minY + maxY) / 2;
+      }
+      if (!hadOverlap) break;
+    }
+
+    for (const p of positions) {
+      let z = p.card.baseZ;
+      if (pointerTarget && strength > 0.001) {
+        const px = pointerX - p.cx;
+        const py = pointerY - p.cy;
+        const dist = Math.hypot(px, py);
+        if (dist < radius) {
+          const near = 1 - dist / radius;
+          const influence = near * near * (3 - 2 * near) * strength;
+          z += influence * 38;
+        }
+      }
+      const tx = p.cx - (p.left + p.w / 2);
+      const ty = p.cy - (p.top + p.h / 2);
+      p.el.style.translate = `${tx.toFixed(2)}px ${ty.toFixed(2)}px`;
+      p.el.style.rotate = `${p.rot.toFixed(2)}deg`;
+      p.el.style.setProperty('--z', String(Math.round(z)));
+    }
+
+    rafId = requestAnimationFrame(frame);
+  };
+
+  const startLoop = () => {
+    if (rafId == null && isActive()) {
+      lastTime = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  };
+
+  section.classList.add('misc-interactive');
+
+  const updatePointer = (clientX, clientY) => {
+    const rect = section.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    targetX = clamp((localX / rect.width - 0.5) * 2, -1, 1);
+    targetY = clamp((localY / rect.height - 0.5) * 2, -1, 1);
+    if (strengthTarget < 0.02) pointerPrimed = false;
+    pointerTarget = { x: localX, y: localY };
+    strengthTarget = 1;
+    startLoop();
+  };
+
+  const releasePointer = () => {
+    targetX = 0;
+    targetY = 0;
+    strengthTarget = 0;
+    startLoop();
+  };
+
+  section.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      updatePointer(e.clientX, e.clientY);
+    },
+    { passive: true }
+  );
+
+  section.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch' && e.buttons === 0) return;
+      updatePointer(e.clientX, e.clientY);
+    },
+    { passive: true }
+  );
+
+  section.addEventListener('pointerleave', releasePointer);
+  section.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'mouse') releasePointer();
+  });
+  section.addEventListener('pointercancel', releasePointer);
+
+  if ('MutationObserver' in window) {
+    const observer = new MutationObserver(startLoop);
+    observer.observe(section, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  document.addEventListener('visibilitychange', startLoop);
+  window.addEventListener('scroll', startLoop, { passive: true });
+  window.addEventListener('resize', startLoop);
+  if (!prefersReducedMotion) startLoop();
+}
 
 async function loadMiscImages() {
   if (miscPromise) return miscPromise;
@@ -83,10 +327,11 @@ async function loadMiscImages() {
 
       const viewportWidth = window.innerWidth;
       const isMobileLayout = viewportWidth <= 768;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const interactiveCards = [];
 
-      // Cards behave like magnets: overlap is capped at ~35% max so each card
-      // stays at least ~65% visible, even while floating. On mobile the whole
-      // collage has to fit one viewport, so cards are compact.
+      // Collage cards never overlap: each one is placed in a free rectangle
+      // with a gap, inside the desktop viewport or mobile full-height section.
       const minScale = isMobileLayout ? 0.6 : 0.7;
       const maxScale = isMobileLayout ? 1.0 : 1.2;
 
@@ -96,32 +341,39 @@ async function loadMiscImages() {
       const sectionWidth = section.offsetWidth;
       const sectionHeight = section.offsetHeight;
 
+      const CARD_GAP = isMobileLayout ? 10 : 16;
+      const EDGE = 6;
       const placedRects = [];
 
-      const findSpot = (w, h, reachX, leftMaxPx, topMin, topMax) => {
-        const MAX_OVERLAP = 0.35;
-        let best = null;
-        let bestRatio = Infinity;
-        for (let attempt = 0; attempt < 600; attempt++) {
+      const findSpot = (w, h, leftMaxPx, topMin, topMax) => {
+        if (leftMaxPx < 0 || topMax < topMin) return null;
+        const halfGap = CARD_GAP / 2;
+        const fits = (left, top) => {
+          const candidate = {
+            left: left - halfGap,
+            top: top - halfGap,
+            w: w + CARD_GAP,
+            h: h + CARD_GAP
+          };
+          for (const placed of placedRects) {
+            if (intersectionArea(candidate, placed.gapRect) > 0) return false;
+          }
+          return true;
+        };
+
+        for (let attempt = 0; attempt < 1200; attempt++) {
           const left = rand(0, leftMaxPx);
           const top = rand(topMin, topMax);
-          const inflated = inflateRect({ left, top, w, h }, reachX, MAX_VERTICAL_DRIFT);
-          let maxRatio = 0;
-          for (const placed of placedRects) {
-            const overlap = intersectionArea(inflated, placed.inflated);
-            if (overlap > 0) {
-              maxRatio = Math.max(maxRatio, overlap / Math.min(w * h, placed.area));
-            }
-          }
-          if (maxRatio < bestRatio) {
-            bestRatio = maxRatio;
-            best = { left, top };
-          }
-          if (maxRatio <= MAX_OVERLAP) {
-            return best;
+          if (fits(left, top)) return { left, top };
+        }
+        // Deterministic grid fallback for tight viewports.
+        const step = 8;
+        for (let top = topMin; top <= topMax + 0.01; top += step) {
+          for (let left = 0; left <= leftMaxPx + 0.01; left += step) {
+            if (fits(left, top)) return { left, top };
           }
         }
-        return best;
+        return null;
       };
 
       groups.forEach((group) => {
@@ -131,18 +383,19 @@ async function loadMiscImages() {
 
         galleryDiv.style.setProperty('--z', String(1 + Math.floor(Math.random() * 20)));
         galleryDiv.style.setProperty('--card-scale', rand(minScale, maxScale).toFixed(2));
-        const initialScale = parseFloat(galleryDiv.style.getPropertyValue('--card-scale')) || 1;
+        let initialScale = parseFloat(galleryDiv.style.getPropertyValue('--card-scale')) || 1;
 
         const direction = Math.random() < 0.5 ? -1 : 1;
-        const ampX = Math.min(viewportWidth * rand(0.02, 0.05), 120) * direction;
+        const ampX = Math.min(viewportWidth * rand(0.04, 0.085), 150) * direction;
         galleryDiv.style.setProperty('--amp-x', `${ampX.toFixed(1)}px`);
+        galleryDiv.style.setProperty('--tilt', `${(rand(0.6, 1.8) * direction).toFixed(2)}deg`);
 
-        galleryDiv.style.setProperty('--dy0', `${rand(-20, 20).toFixed(1)}px`);
-        galleryDiv.style.setProperty('--dy1', `${rand(-20, 20).toFixed(1)}px`);
-        galleryDiv.style.setProperty('--dy2', `${rand(-20, 20).toFixed(1)}px`);
-        galleryDiv.style.setProperty('--dy3', `${rand(-20, 20).toFixed(1)}px`);
+        galleryDiv.style.setProperty('--dy0', `${rand(-34, 34).toFixed(1)}px`);
+        galleryDiv.style.setProperty('--dy1', `${rand(-34, 34).toFixed(1)}px`);
+        galleryDiv.style.setProperty('--dy2', `${rand(-34, 34).toFixed(1)}px`);
+        galleryDiv.style.setProperty('--dy3', `${rand(-34, 34).toFixed(1)}px`);
 
-        const duration = rand(26, 50);
+        const duration = rand(18, 34);
         galleryDiv.style.setProperty('--float-duration', `${duration.toFixed(1)}s`);
         galleryDiv.style.setProperty('--float-delay', `${(-rand(0, duration)).toFixed(1)}s`);
 
@@ -180,23 +433,65 @@ async function loadMiscImages() {
 
         section.appendChild(galleryDiv);
 
-        const cardWidth = galleryDiv.offsetWidth;
-        const cardHeight = galleryDiv.offsetHeight;
         const topMin = padTop;
-        const topMax = Math.max(topMin, sectionHeight - padBottom - cardHeight - DRIFT_BUFFER);
-        const leftMaxPx = Math.max(0, sectionWidth - cardWidth - Math.abs(ampX));
-
-        const spot = findSpot(cardWidth, cardHeight, Math.abs(ampX) / 2, leftMaxPx, topMin, topMax);
+        let cardWidth = 0;
+        let cardHeight = 0;
+        let spot = null;
+        for (let shrink = 0; shrink < 8; shrink++) {
+          galleryDiv.style.transition = 'none';
+          cardWidth = galleryDiv.offsetWidth;
+          cardHeight = galleryDiv.offsetHeight;
+          galleryDiv.style.transition = '';
+          const topMax = Math.max(topMin, sectionHeight - padBottom - cardHeight);
+          const leftMaxPx = Math.max(0, sectionWidth - cardWidth - EDGE * 2);
+          spot = findSpot(cardWidth, cardHeight, leftMaxPx, topMin, topMax);
+          if (spot) {
+            spot.left += EDGE;
+            break;
+          }
+          if (initialScale <= Math.max(0.5, minScale * 0.6)) break;
+          initialScale = Math.max(0.5, initialScale * 0.9);
+          galleryDiv.style.setProperty('--card-scale', initialScale.toFixed(2));
+        }
+        if (!spot) {
+          // Last-resort fallback (should only happen if the viewport cannot
+          // fit the cards even shrunk); collision solver will still keep
+          // them from overlapping while moving.
+          const topMax = Math.max(topMin, sectionHeight - padBottom - cardHeight);
+          spot = {
+            left: rand(EDGE, Math.max(EDGE, sectionWidth - cardWidth - EDGE)),
+            top: rand(topMin, topMax)
+          };
+        }
         galleryDiv.style.left = `${((spot.left / sectionWidth) * 100).toFixed(2)}%`;
         galleryDiv.style.top = `${((spot.top / sectionHeight) * 100).toFixed(2)}%`;
 
         placedRects.push({
-          inflated: inflateRect(
-            { left: spot.left, top: spot.top, w: cardWidth, h: cardHeight },
-            Math.abs(ampX) / 2,
-            MAX_VERTICAL_DRIFT
-          ),
-          area: cardWidth * cardHeight
+          gapRect: {
+            left: spot.left - CARD_GAP / 2,
+            top: spot.top - CARD_GAP / 2,
+            w: cardWidth + CARD_GAP,
+            h: cardHeight + CARD_GAP
+          }
+        });
+
+        const tilt = parseFloat(galleryDiv.style.getPropertyValue('--tilt')) || 1;
+        interactiveCards.push({
+          el: galleryDiv,
+          baseZ: parseFloat(galleryDiv.style.getPropertyValue('--z')) || 1,
+          depth: rand(0.4, 1.15),
+          ampX: Math.abs(ampX) * 0.55,
+          ampY: isMobileLayout ? rand(12, 22) : rand(26, 42),
+          periodX: duration * rand(0.95, 1.25),
+          periodY: duration * rand(0.85, 1.15),
+          periodTilt: duration * rand(0.9, 1.3),
+          phaseX: rand(0, Math.PI * 2),
+          phaseX2: rand(0, Math.PI * 2),
+          phaseY: rand(0, Math.PI * 2),
+          phaseY2: rand(0, Math.PI * 2),
+          phaseTilt: rand(0, Math.PI * 2),
+          phaseTilt2: rand(0, Math.PI * 2),
+          tilt: isMobileLayout ? tilt * 0.5 : tilt
         });
 
         let currentIndex = 0;
@@ -234,8 +529,7 @@ async function loadMiscImages() {
 
         renderImage();
 
-        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (group.images.length > 1 && !reducedMotion) {
+        if (group.images.length > 1 && !prefersReducedMotion) {
           const rescaleToFit = () => {
             // Only shrink the card so it stays within the section (never grow).
             const topPx = (parseFloat(galleryDiv.style.top) / 100) * sectionHeight;
@@ -294,6 +588,10 @@ async function loadMiscImages() {
           });
         }
       });
+
+      if (!prefersReducedMotion && interactiveCards.length) {
+        enableMiscMotion(section, interactiveCards, prefersReducedMotion);
+      }
     } catch (e) {
       console.error('Could not load misc images:', e);
     }

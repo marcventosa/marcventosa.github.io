@@ -47,9 +47,11 @@ async function readManifest() {
 
 async function main() {
   const requested = process.argv.slice(2);
-  const targeted = requested.length > 0;
+  const force = requested.includes('--force');
+  const targets = requested.filter((a) => !a.startsWith('--'));
+  const targeted = targets.length > 0;
   const candidates = targeted
-    ? requested.map((p) => path.resolve(ROOT, p))
+    ? targets.map((p) => path.resolve(ROOT, p))
     : await walk(IMAGES_DIR);
   const files = candidates.filter((file) => EXT_RE.test(file) && !VARIANT_RE.test(file));
   if (!files.length) {
@@ -58,10 +60,13 @@ async function main() {
   }
 
   // Targeted runs keep the rest of the manifest (fast admin uploads); full runs
-  // rebuild it so removed images/variants are dropped.
-  const manifest = targeted ? await readManifest() : {};
+  // rebuild it so removed images/variants are dropped. Always compare against
+  // the previous manifest so unchanged images can be skipped.
+  const previous = await readManifest();
+  const manifest = targeted ? { ...previous } : {};
   let variantCount = 0;
   let imageCount = 0;
+  let skippedCount = 0;
 
   for (const file of files) {
     const rel = toPosix(path.relative(ROOT, file));
@@ -76,25 +81,72 @@ async function main() {
     widths.add(Math.min(srcW, MAX_WIDTH));
     const sorted = [...widths].sort((a, b) => a - b);
 
-    const variants = [];
-    for (const w of sorted) {
+    const planned = sorted.map((w) => {
       const outName = `${path.basename(file, path.extname(file))}@${w}w.webp`;
       const outPath = path.join(path.dirname(file), outName);
-      await sharp(file)
-        .resize({ width: w, withoutEnlargement: true })
-        .webp({ quality: QUALITY })
-        .toFile(outPath);
-      variants.push({ src: toPosix(path.relative(ROOT, outPath)), w });
-      variantCount++;
+      return {
+        w,
+        outPath,
+        src: toPosix(path.relative(ROOT, outPath))
+      };
+    });
+
+    const prev = previous[rel];
+    const matchesManifest =
+      prev &&
+      prev.w === meta.width &&
+      prev.h === meta.height &&
+      Array.isArray(prev.variants) &&
+      prev.variants.length === planned.length &&
+      planned.every(
+        (v, i) => prev.variants[i] && prev.variants[i].w === v.w && prev.variants[i].src === v.src
+      );
+
+    let upToDate = false;
+    if (!force && matchesManifest) {
+      const srcStat = await fs.stat(file);
+      upToDate = true;
+      for (const v of planned) {
+        try {
+          const stat = await fs.stat(v.outPath);
+          if (stat.mtimeMs < srcStat.mtimeMs) {
+            upToDate = false;
+            break;
+          }
+        } catch {
+          upToDate = false;
+          break;
+        }
+      }
     }
 
-    manifest[rel] = { w: meta.width, h: meta.height, variants };
+    if (upToDate) {
+      skippedCount++;
+    } else {
+      for (const v of planned) {
+        await sharp(file)
+          .resize({ width: v.w, withoutEnlargement: true })
+          .webp({ quality: QUALITY })
+          .toFile(v.outPath);
+        variantCount++;
+      }
+      console.log(
+        `  ${rel} -> ${planned.length} variants (source ${meta.width}x${meta.height}px)`
+      );
+    }
+
+    manifest[rel] = {
+      w: meta.width,
+      h: meta.height,
+      variants: planned.map((v) => ({ src: v.src, w: v.w }))
+    };
     imageCount++;
-    console.log(`  ${rel} -> ${variants.length} variants (source ${meta.width}x${meta.height}px)`);
   }
 
   await fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
-  console.log(`\nDone: ${imageCount} images, ${variantCount} WebP variants.`);
+  console.log(
+    `\nDone: ${imageCount} images (${skippedCount} already up to date), ${variantCount} WebP variants.`
+  );
   console.log(`Manifest written to ${toPosix(path.relative(ROOT, MANIFEST_PATH))}`);
 }
 

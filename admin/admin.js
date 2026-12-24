@@ -27,8 +27,27 @@ function status(msg, isError = false) {
   if (msg) statusTimer = setTimeout(() => { el.textContent = ''; }, 7000);
 }
 
+let busyCount = 0;
+
+function syncBusyButtons() {
+  if (busyCount <= 0) {
+    document.querySelectorAll('button[data-busy-locked]').forEach((b) => {
+      b.disabled = false;
+      delete b.dataset.busyLocked;
+    });
+    return;
+  }
+  document.querySelectorAll('button').forEach((b) => {
+    if (b.closest('#project-list')) return;
+    if (b.disabled || b.dataset.busyLocked) return;
+    b.disabled = true;
+    b.dataset.busyLocked = '1';
+  });
+}
+
 function setBusy(on) {
-  document.querySelectorAll('button').forEach((b) => (b.disabled = on));
+  busyCount = Math.max(0, busyCount + (on ? 1 : -1));
+  syncBusyButtons();
 }
 
 function btn(label, onClick, cls = '') {
@@ -182,6 +201,7 @@ function renderAll() {
   renderLibrary();
   renderPdfs();
   syncHiddenCheckbox();
+  syncBusyButtons();
 }
 
 // ---- Project list / hidden / orphans ----
@@ -1598,19 +1618,23 @@ async function saveAll(opts = {}) {
   }
 }
 
+function applyImageState(fresh) {
+  state.images = fresh.images;
+  state.orphans = fresh.orphans;
+  state.manifest = fresh.manifest;
+  if (fresh.pdfs) state.pdfs = fresh.pdfs;
+  if (fresh.crops) state.crops = fresh.crops;
+  renderLibrary();
+  renderPdfs();
+  renderOrphans();
+}
+
 async function refreshImages() {
   setBusy(true);
   status('Refreshing…');
   try {
     const fresh = await api('/admin-api/state');
-    state.images = fresh.images;
-    state.orphans = fresh.orphans;
-    state.manifest = fresh.manifest;
-    if (fresh.pdfs) state.pdfs = fresh.pdfs;
-    if (fresh.crops) state.crops = fresh.crops;
-    renderLibrary();
-    renderPdfs();
-    renderOrphans();
+    applyImageState(fresh);
     status('Images refreshed');
   } catch (e) {
     status('Refresh failed: ' + e.message, true);
@@ -1623,8 +1647,9 @@ async function runOptimize() {
   status('Optimizing images…');
   try {
     const r = await api('/admin-api/optimize', {});
+    const fresh = await api('/admin-api/state');
+    applyImageState(fresh);
     status(r.code === 0 ? 'Images optimized' : 'Optimize finished (code ' + r.code + ')');
-    await loadState();
   } catch (e) {
     status('Optimize failed: ' + e.message, true);
   }

@@ -18,7 +18,7 @@
   z-index: var(--z, 1);
   overflow: visible;
   animation: misc-float var(--float-duration, 38s) ease-in-out var(--float-delay, 0s) infinite;
-  will-change: transform;
+  will-change: transform, translate, rotate;
   transition: width 0.8s ease;
 }
 
@@ -26,6 +26,14 @@
 .misc-mini-gallery:focus-within {
   z-index: 100;
   animation-play-state: paused;
+}
+
+#misc-section.misc-interactive {
+  touch-action: none;
+}
+
+#misc-section.misc-interactive .misc-mini-gallery {
+  animation: none;
 }
 
 .misc-gallery-img {
@@ -73,35 +81,40 @@
         calc(var(--amp-x, 120px) * -0.5 * var(--drift-scale)),
         calc(var(--dy0, 0px) * var(--drift-scale)),
         0
-      );
+      )
+      rotate(calc(var(--tilt, 0deg) * -1));
   }
   25% {
     transform: translate3d(
         calc(var(--amp-x, 120px) * 0.12 * var(--drift-scale)),
         calc(var(--dy1, -20px) * var(--drift-scale)),
         0
-      );
+      )
+      rotate(calc(var(--tilt, 0deg) * 0.55));
   }
   50% {
     transform: translate3d(
         calc(var(--amp-x, 120px) * 0.5 * var(--drift-scale)),
         calc(var(--dy2, 20px) * var(--drift-scale)),
         0
-      );
+      )
+      rotate(calc(var(--tilt, 0deg) * -0.25));
   }
   75% {
     transform: translate3d(
         calc(var(--amp-x, 120px) * -0.12 * var(--drift-scale)),
         calc(var(--dy3, -15px) * var(--drift-scale)),
         0
-      );
+      )
+      rotate(calc(var(--tilt, 0deg) * 0.75));
   }
   100% {
     transform: translate3d(
         calc(var(--amp-x, 120px) * -0.5 * var(--drift-scale)),
         calc(var(--dy0, 0px) * var(--drift-scale)),
         0
-      );
+      )
+      rotate(calc(var(--tilt, 0deg) * -1));
   }
 }
 
