@@ -55,11 +55,12 @@ export function syncMobileNegativeSurface() {
     const landing = document.getElementById('home');
     const landingHeight = landing ? landing.offsetHeight : window.innerHeight;
     const y = window.scrollY;
-    const viewportHeight =
-      (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    // Only paint the black root and the fixed edge strips while the project
+    // actually covers the viewport from its top. While scrolling back up to
+    // the landing, the white menu stays clean (no black bars overlapping it).
     topIsProject = y >= landingHeight - 1;
-    bottomIsProject = y + viewportHeight > landingHeight + 1;
-    if (topIsProject || bottomIsProject) ensureNegativeEdgeStrips();
+    bottomIsProject = topIsProject;
+    if (topIsProject) ensureNegativeEdgeStrips();
   }
 
   const root = document.documentElement;

@@ -77,6 +77,15 @@
     color: #fff;
   }
 
+  /* While the landing menu is active after scrolling back up, keep the open
+     project completely out of sight (layout preserved so scrolling down still
+     returns to it). This guarantees a clean full-screen landing identical to
+     first load, even in iOS Safari's bottom URL-bar area. */
+  body.has-mobile-section:not(.mobile-project-view) .project-section.mobile-active-project,
+  body.has-mobile-section:not(.mobile-project-view) #misc-section.mobile-active-project {
+    visibility: hidden;
+  }
+
   .main-header {
     display: none;
   }

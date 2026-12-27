@@ -41,9 +41,18 @@ class CargoSlitScan {
     this.mouseInfluence = 0;
     this.mouseLerp = 0.5; // For smooth lerped mouse offset (centered)
     this.scrollProgress = 1;
-    // Touch/tap interaction (mobile): a tap fires a decaying wiggle pulse.
+    // Touch/tap interaction (mobile): a tap fires a decaying wiggle pulse,
+    // dragging the finger bends the field smoothly, and page scrolling adds a
+    // smoothed impulse so both scroll directions feel responsive.
     this.tapPulse = 0;
     this.tapDirection = 1;
+    this.pointerActive = false;
+    this.lastPointerY = 0;
+    this.dragTarget = 0;
+    this.dragLerp = 0;
+    this.scrollKick = 0;
+    this.scrollLerp = 0;
+    this.lastScrollTop = window.scrollY || 0;
     this.lastRenderTime = 0;
     
     // Performance optimizations: cap phones at 30fps (desktop keeps every frame)
@@ -166,11 +175,12 @@ class CargoSlitScan {
     // Mobile tap interaction: taps on the landing (not on nav links/buttons)
     // send a directional ripple through the slitscan. Ignore if the landing is
     // scrolled out of view so project taps don't affect the hidden canvas.
+    const isInteractiveTarget = (target) =>
+      target && typeof target.closest === 'function' && target.closest('a, button');
+
     const handlePointerDown = (e) => {
       if (!this.isMobile || !this.isVisible) return;
-      if (e.target && typeof e.target.closest === 'function' && e.target.closest('a, button')) {
-        return;
-      }
+      if (isInteractiveTarget(e.target)) return;
       const rect = this.canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       if (e.clientY < rect.top || e.clientY > rect.bottom) return;
@@ -178,28 +188,52 @@ class CargoSlitScan {
       this.mouseX = x;
       this.tapDirection = x < 0.5 ? -1 : 1;
       this.tapPulse = 1;
+      this.pointerActive = true;
+      this.lastPointerY = e.clientY;
+    };
+    const handlePointerMove = (e) => {
+      if (!this.isMobile || !this.pointerActive || !this.isVisible) return;
+      const dy = e.clientY - this.lastPointerY;
+      this.lastPointerY = e.clientY;
+      if (Math.abs(dy) < 0.5) return;
+      const h = this.canvas.getBoundingClientRect().height || window.innerHeight || 1;
+      this.dragTarget = Math.max(-1, Math.min(1, this.dragTarget + (dy / h) * 2.4));
+    };
+    const handlePointerEnd = () => {
+      this.pointerActive = false;
     };
     this.config.container.addEventListener('pointerdown', handlePointerDown, {
       passive: true
     });
-    this.removeTouchListener = () =>
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerup', handlePointerEnd, { passive: true });
+    window.addEventListener('pointercancel', handlePointerEnd, { passive: true });
+    this.removeTouchListener = () => {
       this.config.container.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+    };
 
-    // Scroll interaction following Cargo.site patterns
+    // Scroll interaction: smooth the scroll progress and add a decaying
+    // directional impulse while the canvas is visible (scroll down/up).
     if (this.config.scroll_interaction) {
       const handleScroll = () => {
-        if (this.scrollThrottleTimeout) return; // Throttle scroll events
-        this.scrollThrottleTimeout = setTimeout(() => {
-          const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-          const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-          this.scrollProgress = scrollHeight > 0 ? scrollTop / scrollHeight : 0;
-          this.scrollThrottleTimeout = null;
-        }, 50); // 50ms throttle
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const dy = scrollTop - this.lastScrollTop;
+        this.lastScrollTop = scrollTop;
+        this.scrollTarget = scrollHeight > 0 ? scrollTop / scrollHeight : 0;
+        if (this.isMobile && this.isVisible && Math.abs(dy) < window.innerHeight * 2) {
+          const kick = (dy / Math.max(1, window.innerHeight)) * 2.4;
+          this.scrollKick = Math.max(-1.2, Math.min(1.2, this.scrollKick + kick));
+        }
       };
       
       document.addEventListener('scroll', handleScroll, { passive: true });
       this.removeScrollListener = () => document.removeEventListener('scroll', handleScroll);
     }
+    this.scrollTarget = this.scrollProgress;
     
     // Window resize handler
     const handleResize = () => {
@@ -314,6 +348,18 @@ class CargoSlitScan {
     if (this.tapPulse > 0) {
       this.tapPulse = Math.max(0, this.tapPulse - dt * 1.7);
     }
+    const ease = (rate) => 1 - Math.exp(-Math.max(0, dt) * rate);
+    // Drag (finger down/up on the landing): follow the finger, ease back on release.
+    this.dragLerp += (this.dragTarget - this.dragLerp) * ease(14);
+    if (!this.pointerActive) {
+      this.dragTarget += (0 - this.dragTarget) * ease(3.2);
+    }
+    // Scroll impulse: smooth follow + relaxation after scrolling stops.
+    this.scrollLerp += ((this.scrollKick || 0) - this.scrollLerp) * ease(12);
+    this.scrollKick = (this.scrollKick || 0) * Math.exp(-Math.max(0, dt) * 2.6);
+    if (typeof this.scrollTarget === 'number') {
+      this.scrollProgress += (this.scrollTarget - this.scrollProgress) * ease(6);
+    }
     
     // Calculate scan parameters with authentic Cargo.site formulas
     const scanSpeed = this.config.target_speed * 0.01;
@@ -328,9 +374,12 @@ class CargoSlitScan {
     const tapWiggle = this.tapPulse > 0
       ? this.tapPulse * this.tapPulse * this.tapDirection * this.config.width * 0.18
       : 0;
+    const dragWiggle = this.dragLerp * this.config.width * 0.18;
+    const scrollReactWiggle = this.scrollLerp * this.config.width * 0.16;
     const scrollWiggle = this.config.scroll_interaction ? this.scrollProgress * this.config.wiggle * 0.5 : 0;
     // Enhanced wave effect calculation
-    const totalWiggle = this.config.wiggle + mouseWiggle + tapWiggle + scrollWiggle;
+    const totalWiggle =
+      this.config.wiggle + mouseWiggle + tapWiggle + dragWiggle + scrollReactWiggle + scrollWiggle;
     // Render slitscan effect with authentic Cargo.site algorithm
     if (this.config.orientation === 'horizontal') {
       this.renderHorizontalSlitscan(scanOffset, totalWiggle);

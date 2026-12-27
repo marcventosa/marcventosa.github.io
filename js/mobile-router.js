@@ -117,6 +117,7 @@ function initMobileProjectRouter() {
   const syncMobileViewportHeight = () => {
     if (!isMobile()) {
       document.documentElement.style.removeProperty('--mobile-vh');
+      landingSection.style.removeProperty('min-height');
       return;
     }
     const vv = window.visualViewport;
@@ -134,7 +135,11 @@ function initMobileProjectRouter() {
       if (screenFull > 0) height = Math.max(height, screenFull);
     }
     if (height > 0) {
-      document.documentElement.style.setProperty('--mobile-vh', `${Math.round(height)}px`);
+      const px = `${Math.round(height)}px`;
+      document.documentElement.style.setProperty('--mobile-vh', px);
+      // Inline guard: even if Safari reports a shorter viewport than what it
+      // paints behind the bottom bar, the landing section covers the screen.
+      landingSection.style.minHeight = px;
     }
   };
   syncMobileViewportHeight();
