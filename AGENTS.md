@@ -28,7 +28,7 @@ images/<projecte>/          Originals + variants WebP + text.txt/text.en.txt
 fonts/                      Monument Grotesk, BDO Grotesk, Ronzino
 public/                     Còpia dels JSON/TXT d'execució (Vite la serveix primer!)
 dist/                       Build antic versionat; NO és la font de producció
-robots.txt / sitemap.xml    Indexació (arrel = producció; còpia a public/ per dev; generats per `npm run seo`)
+robots.txt / sitemap*.xml   Indexació (arrel = producció; còpia a public/ per dev; generats per `npm run seo`)
 _local/                     Dades locals gitignored (hidden-projects.json, etc.)
 projects.json               Definició de projectes públics i galeries (només no ocults)
 misc.json                   Col·lagen d'imatges lliures ("misc")
@@ -62,10 +62,9 @@ images-manifest.json        Metadades + variants WebP (generat)
 Fitxers duplicats a mantenir iguals:
 `projects.json`, `misc.json`, `profile.json`, `profile.en.json`,
 `profile.txt`, `profile.en.txt`, `education.txt`, `education.en.txt`,
-`strings.json`, `strings.en.json`, `robots.txt`, `sitemap.xml` (i
-`glossary.json`, tot i que public/ és només una còpia antiga equivalent).
-`npm run seo` manté `projects.json`/`public/projects.json`, `robots.txt` i
-`sitemap.xml` sincronitzats.
+`strings.json`, `strings.en.json`, `robots.txt`, `sitemap.xml`,
+`image-sitemap.xml` (i `glossary.json`, tot i que public/ és només una còpia
+antiga equivalent). `npm run seo` els manté sincronitzats.
 
 ---
 
@@ -394,7 +393,7 @@ substituir mai una traducció existent**.
   En esborrar: elimina l'original i els variants `stem@*w.webp` i reoptimitza.
 - Optimitzar, traduir, desar o esborrar imatges dispara també `npm run seo`
   (o el botó **Refresh SEO**). No editar a mà els blocs generats d'`index.html`,
-  `robots.txt` ni `sitemap.xml`.
+  `robots.txt`, `sitemap.xml` ni `image-sitemap.xml`.
 - El glossari es desa només a l'arrel (`glossary.json`); `public/glossary.json`
   no s'usa en producció.
 
@@ -410,7 +409,7 @@ npm run preview          # previsualitza dist/
 npm run translate        # tradueix textos/strings/perfil (idempotent amb caché)
 npm run translate:watch  # el mateix, vigilant canvis
 npm run optimize:images  # variants WebP + manifest (salta projectes ocults)
-npm run seo              # metadades/JSON-LD/resum estàtic + robots.txt + sitemap.xml
+npm run seo              # metadades/JSON-LD/resum estàtic + robots.txt + sitemap.xml + image-sitemap.xml
 npm run og:image         # regenera images/og-image.jpg (1200x630)
 ```
 
@@ -459,8 +458,8 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
 - **SEO/indexació implementat (2026-12-27)**: `npm run seo` genera
   metadades/OG/Twitter/canonical, JSON-LD (`Person`, `WebSite`, `ProfilePage`,
   `ItemList`), resum estàtic `.sr-only` de projectes/perfil/registres dins
-  `index.html`, `robots.txt` i `sitemap.xml` (arrel + `public/`) amb image
-  sitemap. `og:image` 1200×630 a `images/og-image.jpg`. Admin amb botó
+  `index.html`, `robots.txt`, `sitemap.xml` (landing) i `image-sitemap.xml`
+  (imatges) (arrel + `public/`). `og:image` 1200×630 a `images/og-image.jpg`. Admin amb botó
   **Refresh SEO** i regeneració automàtica. `abans-del-cim` mogut a
   `_local/hidden-projects.json` i les seves imatges desindexades de git
   (segueixen en local, gitignored). `admin/` i `dist/` amb `noindex` i

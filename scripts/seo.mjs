@@ -431,7 +431,22 @@ function injectBetweenMarkers(html, startPrefix, endMarker, content, indent) {
   );
 }
 
-function buildSitemap(images, lastmod) {
+function buildPageSitemap(lastmod) {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '  <url>',
+    `    <loc>${SITE_URL}</loc>`,
+    `    <lastmod>${lastmod}</lastmod>`,
+    '    <changefreq>monthly</changefreq>',
+    '    <priority>1.0</priority>',
+    '  </url>',
+    '</urlset>',
+    ''
+  ].join('\n');
+}
+
+function buildImageSitemap(images, lastmod) {
   const imageEntries = images
     .map((image) => {
       const lines = [
@@ -457,10 +472,7 @@ function buildSitemap(images, lastmod) {
     '  </url>',
     '</urlset>',
     ''
-  ]
-    .filter((line) => line !== '')
-    .join('\n')
-    .concat('\n');
+  ].join('\n');
 }
 
 function buildRobots(hiddenIds) {
@@ -477,6 +489,7 @@ function buildRobots(hiddenIds) {
     ...hiddenIds.map((id) => `Disallow: /images/${id}/`),
     '',
     `Sitemap: ${SITE_URL}sitemap.xml`,
+    `Sitemap: ${SITE_URL}image-sitemap.xml`,
     ''
   ];
   return lines.join('\n');
@@ -558,12 +571,15 @@ async function main() {
   );
   await writeIfChanged(INDEX_PATH, html);
 
-  const sitemap = buildSitemap(images, today);
+  const sitemap = buildPageSitemap(today);
+  const imageSitemap = buildImageSitemap(images, today);
   const robots = buildRobots(hiddenIds);
   await Promise.all([
     writeIfChanged(path.join(ROOT, 'sitemap.xml'), sitemap),
+    writeIfChanged(path.join(ROOT, 'image-sitemap.xml'), imageSitemap),
     writeIfChanged(path.join(ROOT, 'robots.txt'), robots),
     writeIfChanged(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemap),
+    writeIfChanged(path.join(PUBLIC_DIR, 'image-sitemap.xml'), imageSitemap),
     writeIfChanged(path.join(PUBLIC_DIR, 'robots.txt'), robots)
   ]);
 
@@ -587,7 +603,7 @@ async function main() {
     `SEO updated: ${visible.length} public project(s), ${hiddenIds.length} hidden project(s), ${images.length} public image(s).`
   );
   console.log(`- index.html (meta, JSON-LD, static summary)`);
-  console.log(`- sitemap.xml + robots.txt (root and public/)`);
+  console.log(`- sitemap.xml (landing) + image-sitemap.xml (${images.length} images) + robots.txt (root and public/)`);
   if (hiddenIds.length) console.log(`- hidden (excluded from all public output): ${hiddenIds.join(', ')}`);
   if (hiddenManifestKeys.length) {
     console.log(`- removed ${hiddenManifestKeys.length} hidden image entr(ies) from images-manifest.json`);

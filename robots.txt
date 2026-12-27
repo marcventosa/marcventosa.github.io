@@ -10,3 +10,4 @@ Disallow: /.translate-cache.json
 Disallow: /images/abans-del-cim/
 
 Sitemap: https://marcventosa.github.io/sitemap.xml
+Sitemap: https://marcventosa.github.io/image-sitemap.xml

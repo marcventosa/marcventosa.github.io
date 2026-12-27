@@ -50,14 +50,17 @@ individual, cap PDF, cap projecte `hidden`.
      `knowsAbout`, `sameAs`), `WebSite`, `ProfilePage` i `ItemList` de projectes.
    - Resum HTML estàtic `.sr-only` amb bio, formació, projectes (primer
      paràgraf de `text.txt`), trajectòria, registres i captions de `misc`.
-3. Genera `robots.txt` i `sitemap.xml` **a l'arrel i a `public/`** (idèntics):
-   - `sitemap.xml`: una sola URL (`/`) amb extensió d'imatges (`image:image`)
-     per a totes les imatges públiques (projectes no ocults + `misc` + dibuix
-     de perfil), amb títol i caption. Utilitza la variant WebP més gran del
-     manifest; mai imatges de projectes ocults ni PDFs.
+3. Genera `robots.txt`, `sitemap.xml` i `image-sitemap.xml` **a l'arrel i a
+   `public/`** (idèntics):
+   - `sitemap.xml`: només una URL (`/`), sense imatges (fitxer mínim i estable
+     per a Search Console).
+   - `image-sitemap.xml`: la mateixa URL (`/`) amb extensió d'imatges
+     (`image:image`) per a totes les imatges públiques (projectes no ocults +
+     `misc` + dibuix de perfil), amb títol i caption. Utilitza la variant WebP
+     més gran del manifest; mai imatges de projectes ocults ni PDFs.
    - `robots.txt`: `Allow: /`; bloqueja `/admin/`, `/dist/`, `/public/`,
      `/pdfs/`, `/*.pdf$`, `/_local/`, `/.translate-cache.json` i
-     `/images/<hidden-id>/`. Inclou `Sitemap:`.
+     `/images/<hidden-id>/`. Inclou els dos `Sitemap:`.
 4. Valida que no hi hagi referències a PDFs ni imatges ocultes al manifest.
 
 ### Admin (`npm run admin`)
@@ -81,7 +84,7 @@ individual, cap PDF, cap projecte `hidden`.
 - `scripts/seo.mjs`, `scripts/project-store.mjs`,
   `scripts/generate-og-image.mjs`
 - `index.html` (blocs generats), `robots.txt`, `sitemap.xml`,
-  `public/robots.txt`, `public/sitemap.xml`
+  `image-sitemap.xml` (+ còpies a `public/`)
 - `_local/hidden-projects.json` (local, ignorat)
 - `.gitignore` (bloc `hidden-projects` gestionat)
 - `admin/admin.html`, `admin/admin.js`, `scripts/admin-plugin.mjs` (botó SEO i
@@ -113,12 +116,14 @@ d'un projecte acabat d'ocultar, el següent `npm run seo` les desindexa de git
 1. Desplegar `main` (GitHub Pages) i comprovar en producció:
    - `https://marcventosa.github.io/robots.txt`
    - `https://marcventosa.github.io/sitemap.xml`
+   - `https://marcventosa.github.io/image-sitemap.xml`
    - Que `https://marcventosa.github.io/admin/admin.html` i `/dist/` no surtin
      indexats.
 2. **Google Search Console** (compte de Google de l'autor):
    - Verificar la propietat de `https://marcventosa.github.io/` amb meta tag o
      fitxer HTML a l'arrel (cal token de Google; afegir-lo al `<head>`).
-   - Enviat el `sitemap.xml` i inspeccionar `/` per demanar indexació.
+   - Enviar `sitemap.xml` i `image-sitemap.xml` i inspeccionar `/` per demanar
+     indexació.
    - Comprovar «Pàgines» i «Imatges» al cap d'uns dies.
 3. Validar JSON-LD amb Rich Results Test i la targeta social amb LinkedIn Post
    Inspector / Facebook Sharing Debugger.
