@@ -15,6 +15,32 @@ import { isCompact } from './viewport.js';
 
 const isMobile = () => isCompact();
 
+// On mobile the browser must not restore the previous scroll offset (e.g.
+// reload while a project was open): the shell starts again at the landing.
+if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+  try {
+    history.scrollRestoration = 'manual';
+  } catch {
+    // ignore
+  }
+}
+
+const resetPageScroll = () => {
+  try {
+    const root = document.documentElement;
+    const previous = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
+    root.style.scrollBehavior = previous;
+  } catch {
+    // ignore
+  }
+};
+
+if (isCompact()) resetPageScroll();
+
 async function buildLandingNav() {
   const overlay = document.getElementById('slitscan-overlay');
   if (!overlay || document.getElementById('landing-nav')) return;
@@ -530,8 +556,18 @@ function initMobileProjectRouter() {
     document.body.classList.remove('mobile-project-view', 'mobile-profile-open');
     setHasSection(false);
     setLandingLock(true);
+    resetPageScroll();
     showSlitscan();
     setHistory(null);
+    requestAnimationFrame(resetPageScroll);
+    window.addEventListener('load', resetPageScroll, { once: true });
+    window.addEventListener('pageshow', resetPageScroll);
+    // iOS Safari can restore the old scroll offset slightly after load.
+    [80, 250, 500].forEach((ms) => {
+      setTimeout(() => {
+        if (!activeSectionId && !isProfileOpen()) resetPageScroll();
+      }, ms);
+    });
   }
 
   let lastMobile = isMobile();
@@ -591,6 +627,7 @@ function initMobileProjectRouter() {
 }
 
 async function bootstrap() {
+  if (isCompact()) resetPageScroll();
   await buildLandingNav();
   initMobileProjectRouter();
 
