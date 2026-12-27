@@ -29,7 +29,8 @@ const EDUCATION_PATH = path.join(ROOT, 'education.txt');
 const OG_IMAGE_REL = 'images/og-image.jpg';
 const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 
-const TITLE = 'Marc Ventosa San Martino — Arquitectura i Enginyeria';
+const TITLE = 'ventosa san martino';
+const SEO_TITLE = 'Marc Ventosa San Martino — Arquitectura i Enginyeria';
 const DESCRIPTION =
   "Marc Ventosa San Martino — arquitectura i enginyeria. Projectes d'arquitectura, enginyeria civil, patrimoni, ponts, maquetes i construcció. UPC / KU Leuven.";
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
@@ -301,7 +302,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@type': 'WebSite',
         '@id': `${SITE_URL}#website`,
         url: SITE_URL,
-        name: TITLE,
+        name: SEO_TITLE,
         inLanguage: 'ca',
         publisher: { '@id': `${SITE_URL}#person` }
       },
@@ -309,7 +310,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@type': 'ProfilePage',
         '@id': `${SITE_URL}#page`,
         url: SITE_URL,
-        name: TITLE,
+        name: SEO_TITLE,
         description: DESCRIPTION,
         inLanguage: 'ca',
         isPartOf: { '@id': `${SITE_URL}#website` },
@@ -330,7 +331,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     `<link rel="alternate" hreflang="x-default" href="${SITE_URL}">`,
     `<meta property="og:type" content="profile">`,
     `<meta property="og:site_name" content="${escapeHtml(AUTHOR_NAME)}">`,
-    `<meta property="og:title" content="${escapeHtml(TITLE)}">`,
+    `<meta property="og:title" content="${escapeHtml(SEO_TITLE)}">`,
     `<meta property="og:description" content="${escapeHtml(DESCRIPTION)}">`,
     `<meta property="og:url" content="${SITE_URL}">`,
     `<meta property="og:image" content="${OG_IMAGE_URL}">`,
@@ -341,7 +342,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     '<meta property="og:locale" content="ca_ES">',
     '<meta property="og:locale:alternate" content="en_US">',
     '<meta name="twitter:card" content="summary_large_image">',
-    `<meta name="twitter:title" content="${escapeHtml(TITLE)}">`,
+    `<meta name="twitter:title" content="${escapeHtml(SEO_TITLE)}">`,
     `<meta name="twitter:description" content="${escapeHtml(DESCRIPTION)}">`,
     `<meta name="twitter:image" content="${OG_IMAGE_URL}">`,
     `<script type="application/ld+json">\n${jsonLd}\n</script>`
