@@ -434,63 +434,76 @@ async function loadEducation() {
 loadEducation();
 window.addEventListener('languagechange', loadEducation);
 
-// Trajectoria renderer (clears and repopulates its container).
+// Trajectoria renderer: clean editorial rows (year column + role + learnings),
+// no timeline dots/lines.
 function renderTrajectoria(trajectoria) {
   const trajectoriaContainer = document.getElementById('trajectoria-list');
   if (!trajectoriaContainer || !trajectoria) return;
-  trajectoriaContainer.innerHTML = '';
-  const timelineList = document.createElement('div');
-  timelineList.className = 'trajectoria-timeline-list';
-  trajectoria.forEach((item, idx) => {
+  trajectoriaContainer.replaceChildren();
+  const list = document.createElement('div');
+  list.className = 'trajectoria-list';
+  trajectoria.forEach((item) => {
     const row = document.createElement('div');
     row.className = 'trajectoria-row';
-    // Timeline point and line
-    const timelineCol = document.createElement('div');
-    timelineCol.className = 'trajectoria-timeline-col';
-    const point = document.createElement('div');
-    point.className = 'trajectoria-point';
-    if (idx === 0) point.classList.add('active');
-    timelineCol.appendChild(point);
-    if (idx < trajectoria.length - 1) {
-      const line = document.createElement('div');
-      line.className = 'trajectoria-line';
-      timelineCol.appendChild(line);
-    }
-    // Item content
+
+    const year = document.createElement('span');
+    year.className = 'trajectoria-year';
+    year.textContent = item.year || '';
+
     const content = document.createElement('div');
     content.className = 'trajectoria-item';
-    content.innerHTML = `<strong>${item.position}</strong><span>${item.learnings}</span>`;
-    // Year, right-aligned to the position name
-    const yearEl = document.createElement('div');
-    yearEl.className = 'trajectoria-year';
-    yearEl.textContent = item.year || '';
-    // Row layout
-    row.appendChild(timelineCol);
-    row.appendChild(content);
-    row.appendChild(yearEl);
-    timelineList.appendChild(row);
+
+    const position = document.createElement('strong');
+    position.className = 'trajectoria-position';
+    position.textContent = item.position || '';
+
+    const learnings = document.createElement('span');
+    learnings.className = 'trajectoria-learnings';
+    learnings.textContent = item.learnings || '';
+
+    content.append(position, learnings);
+    row.append(year, content);
+    list.appendChild(row);
   });
-  trajectoriaContainer.appendChild(timelineList);
+  trajectoriaContainer.appendChild(list);
 }
 
-// Registres renderer (clears and repopulates its container).
+// Registres renderer: aligned date column + title/link + description.
 function renderRegistres(registres) {
   const registresContainer = document.getElementById('registres-list');
   if (!registresContainer || !registres) return;
-  registresContainer.innerHTML = '';
-  registres.forEach(registre => {
-    const regDiv = document.createElement('div');
-    regDiv.className = 'registre-item';
-    const titleHtml = registre.link
-      ? `<a href="${registre.link}" class="registre-title" target="_blank" rel="noopener noreferrer">${registre.title}</a>`
-      : `<strong class="registre-title">${registre.title}</strong>`;
-    regDiv.innerHTML = `
-      ${titleHtml}
-      <span class="registre-desc">${registre.description}</span>
-      <span class="registre-date">${registre.date}</span>
-    `;
-    registresContainer.appendChild(regDiv);
+  registresContainer.replaceChildren();
+  const list = document.createElement('div');
+  list.className = 'registres-list';
+  registres.forEach((registre) => {
+    const row = document.createElement('div');
+    row.className = 'registre-item';
+
+    const date = document.createElement('span');
+    date.className = 'registre-date';
+    date.textContent = registre.date || '';
+
+    const body = document.createElement('div');
+    body.className = 'registre-body';
+
+    const title = document.createElement(registre.link ? 'a' : 'strong');
+    title.className = 'registre-title';
+    title.textContent = registre.title || '';
+    if (registre.link) {
+      title.href = registre.link;
+      title.target = '_blank';
+      title.rel = 'noopener noreferrer';
+    }
+
+    const desc = document.createElement('span');
+    desc.className = 'registre-desc';
+    desc.textContent = registre.description || '';
+
+    body.append(title, desc);
+    row.append(date, body);
+    list.appendChild(row);
   });
+  registresContainer.appendChild(list);
 }
 
 // Load structured profile content (trajectoria + registres), language-aware.
