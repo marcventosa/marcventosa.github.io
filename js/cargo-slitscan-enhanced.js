@@ -372,7 +372,7 @@ class CargoSlitScan {
     const mouseWiggle = this.config.mouse_interaction ? (this.mouseLerp - 0.5) * this.config.width * 0.45 : 0; // 0.45 = violence factor
     // Touch/tap pulse: directional wiggle that eases back to the base state.
     const tapWiggle = this.tapPulse > 0
-      ? this.tapPulse * this.tapPulse * this.tapDirection * this.config.width * 0.18
+      ? this.tapPulse * this.tapPulse * this.tapDirection * this.config.width * 0.11
       : 0;
     const dragWiggle = this.dragLerp * this.config.width * 0.18;
     const scrollReactWiggle = this.scrollLerp * this.config.width * 0.16;
