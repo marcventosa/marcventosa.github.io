@@ -143,13 +143,17 @@
   }
 
   #data-principal {
-    position: absolute;
+    /* Sticky to the viewport together with the language toggle below it, so
+       the pair stays fixed at the bottom-left instead of drifting with scroll. */
+    position: fixed;
     bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px) + 3.4vw + 0.2rem);
     left: var(--mobile-gutter);
     right: auto;
     width: auto;
     text-align: left;
     margin: 0;
+    z-index: 3000;
+    pointer-events: none;
   }
 
   .lang-toggle {
@@ -182,8 +186,10 @@
     opacity: 1;
   }
 
-  /* Keep the project/misc view clean; the language switch lives on the menu. */
-  body.mobile-project-view .lang-toggle {
+  /* Keep the project/misc view clean; the year + language switch live on the
+     menu only and stay pinned together at bottom-left when it is visible. */
+  body.mobile-project-view .lang-toggle,
+  body.mobile-project-view #data-principal {
     opacity: 0 !important;
     pointer-events: none !important;
   }
