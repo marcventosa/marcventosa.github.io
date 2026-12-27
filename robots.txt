@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /dist/
+Disallow: /public/
+Disallow: /pdfs/
+Disallow: /*.pdf$
+Disallow: /_local/
+Disallow: /.translate-cache.json
+Disallow: /images/abans-del-cim/
+
+Sitemap: https://marcventosa.github.io/sitemap.xml

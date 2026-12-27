@@ -1,160 +1,140 @@
-# Implementacions futures
+# SEO i indexació — estat i pendents
 
-Pla d'indexació / SEO i altres pendents. Creat arran de la conversa sobre
-millorar l'aparició de la web buscant el nom propi.
-
-> ⚠️ **NO EXECUTAR res d'aquest document fins que es doni l'ORDRE EXPRESSA
-> d'indexar la web.** La web encara està en estat **work in progress**, i no
-> volem que els buscadors la comencin a rastrejar/indexar abans que ho decidim.
-> Això inclou: no publicar `robots.txt`/`sitemap.xml`, no enviar el sitemap a
-> Search Console, no afegir `canonical`/`hreflang` públics, etc. Tot queda
-> documentat i llest, però aturat.
-
-Decisions preses:
-- Domini: es queda a `marcventosa.github.io` (no CNAME per ara).
-- Abast: fer el paquet SEO ràpid quan s'indexi; la indexabilitat del contingut
-  dinàmic es deixa per a una fase futura.
-- Idiomes: català preferent + anglès (bilingüe). Una sola URL; l'idioma
-  es canvia per JS.
-- El nom complet ha de ser text semàntic indexable (avui es pinta amb JS).
+Implementat el **27/12/2026** per ordre expressa de l'autor. Objectiu: que
+Google indexi **només la landing** (`https://marcventosa.github.io/`) sota el
+nom «Marc Ventosa San Martino», «marc ventosa arquitectura» i «marc ventosa
+enginyeria», amb continguts i imatges dels projectes públics. Cap pàgina
+individual, cap PDF, cap projecte `hidden`.
 
 ---
 
-## Context / diagnòstic
+## Decisions preses
 
-La web és gairebé tota dinàmica i client-side: projectes, perfil, educació i
-registres es carreguen via `fetch()` (JSON/txt) i s'injecten amb JS. Els
-buscadors indexen pitjor aquest contingut que l'HTML estàtic. Punts detectats:
-
-- No hi ha `robots.txt` ni `sitemap.xml`.
-- No hi ha metadades socials (`og:`, `twitter:`) ni dades estructurades
-  (`application/ld+json`).
-- `<title>` = "ventosa san martino" i `description` = "arquitectura i
-  enginyeria": no contenen "Marc Ventosa" de manera clara.
-- `<html lang="en">` però el contingut per defecte és català (`let lang = 'ca'`
-  a `js/i18n.js`): incoherència.
-- El nom apareix un sol cop a l'`index.html` (l'email al perfil, línia 167).
-  La capçalera pinta "MARC VENTOSA SAN MARTINO" via JS/`<br>`, no com a text
-  semàntic fort.
-- Sense `canonical`.
-
-Fitxers clau:
-- `index.html` (meta tags, capçalera, secció perfil).
-- `js/i18n.js` (idioma per defecte `ca`, `applyStrings()`).
-- `js/mobile-router.js` (reescriu el nom a mòbil amb `innerHTML`).
-- `public/` (Vite el copia a l'arrel de `dist/`; ja s'usa per a
-  `strings.en.json` i altres dades d'execució).
+- **Domini**: `marcventosa.github.io` (sense `CNAME`).
+- **Una sola URL indexable**: `/` (SPA). Els projectes són seccions de la
+  mateixa pàgina. `sitemap.xml` només té una `<url>`.
+- **Idioma**: català preferent + anglès. `index.html` amb `lang="ca"` i
+  `hreflang="x-default"` cap a l'arrel; `og:locale` ca_ES + alternate en_US.
+- **Títol**: `Marc Ventosa San Martino — Arquitectura i Enginyeria`.
+- **Contingut estàtic**: resum semàntic de projectes, perfil, formació i
+  registres dins `index.html` amb classe `.sr-only` (accessible a lectors de
+  pantalla i crawlers, sense canviar el disseny). Es genera sol.
+- **Projectes ocults**: viuen a `_local/hidden-projects.json` (gitignored) i
+  les seves imatges queden fora de git (`/images/<id>/` gestionat a
+  `.gitignore`), del manifest, del sitemap i de l'HTML. Si un projecte es marca
+  `hidden: true` a `projects.json`, `syncProjectStore()` el mou sol a `_local/`
+  i el treu de les còpies públiques.
+- **PDFs**: `pdfs/` i `*.pdf` gitignored; mai a GitHub. `robots.txt` també els
+  bloqueja. Cap referència a PDFs a `projects.json`/`misc.json`.
+- **Admin i `dist/`**: porten `<meta name="robots" content="noindex, nofollow">`
+  i són bloquejats a `robots.txt` (no s'indexen com a pàgines).
 
 ---
 
-## Estat actual (work in progress): NO INDEXAR
+## Què fa el sistema
 
-Mentre la web estigui en WIP, l'objectiu és **evitar** que els buscadors la
-indexin. Quan es decideixi, fer servir una d'aquestes vies (triar-ne una i
-aplicar-la com a primer pas, ABANS de la Fase 1):
+### `npm run seo` (`scripts/seo.mjs`)
 
-- `public/robots.txt` amb `Disallow: /` (bloqueja tot el rastreig), o
-- `<meta name="robots" content="noindex, nofollow">` a `index.html`.
+1. Sincronitza projectes públics/ocults amb `scripts/project-store.mjs`:
+   - `projects.json` + `public/projects.json`: només projectes visibles.
+   - `_local/hidden-projects.json`: projectes `hidden` (local, no es publica).
+   - Actualitza el bloc gestionat de `.gitignore` amb `/images/<id>/`.
+   - Desindexa de git (`git rm --cached`) imatges de projectes ocults que
+     haguessin quedat trackejades; els fitxers locals es conserven.
+2. Genera a `index.html` (entre marcadors `SEO:START/END` i
+   `SEO-CONTENT:START/END`, **no editar a mà**):
+   - `<title>`, `meta description`, `robots`, `canonical`, `hreflang`
+     (`x-default`), Open Graph, Twitter Card i `og:image` (`images/og-image.jpg`,
+     1200×630).
+   - JSON-LD: `Person` (nom, `alternateName`, `jobTitle`, `alumniOf`,
+     `knowsAbout`, `sameAs`), `WebSite`, `ProfilePage` i `ItemList` de projectes.
+   - Resum HTML estàtic `.sr-only` amb bio, formació, projectes (primer
+     paràgraf de `text.txt`), trajectòria, registres i captions de `misc`.
+3. Genera `robots.txt` i `sitemap.xml` **a l'arrel i a `public/`** (idèntics):
+   - `sitemap.xml`: una sola URL (`/`) amb extensió d'imatges (`image:image`)
+     per a totes les imatges públiques (projectes no ocults + `misc` + dibuix
+     de perfil), amb títol i caption. Utilitza la variant WebP més gran del
+     manifest; mai imatges de projectes ocults ni PDFs.
+   - `robots.txt`: `Allow: /`; bloqueja `/admin/`, `/dist/`, `/public/`,
+     `/pdfs/`, `/*.pdf$`, `/_local/`, `/.translate-cache.json` i
+     `/images/<hidden-id>/`. Inclou `Sitemap:`.
+4. Valida que no hi hagi referències a PDFs ni imatges ocultes al manifest.
 
-⚠️ Atenció: `robots.txt` evita el rastreig però una URL pot aparèixer igualment
-si algú hi enllaça; el `noindex` és el senyal més fiable per no sortir als
-resultats. Quan es decideixi indexar, **treure** aquests bloquejos i aplicar la
-Fase 1.
+### Admin (`npm run admin`)
 
----
+- Botó **Refresh SEO** (`#btn-seo` → `POST /admin-api/seo`) per regenerar
+  sitemap/metadades/contingut amb les dades actuals.
+- Es regenera sol després de desar projectes/text, optimitzar imatges, traduir
+  i esborrar imatges.
+- Els projectes `hidden` surten a la llista de l'admin amb `· hidden` i es
+  desen a `_local/hidden-projects.json`, no al JSON públic.
 
-## Fase 1 — Paquet SEO ràpid (pendent, NOMÉS sota ordre expressa)
+### Imatge social
 
-### 1.1 Fitxers d'indexació (a `public/`)
-
-- `public/robots.txt`:
-  ```
-  User-agent: *
-  Allow: /
-  Sitemap: https://marcventosa.github.io/sitemap.xml
-  ```
-- `public/sitemap.xml`: una sola `<url>` amb
-  `https://marcventosa.github.io/`, `lastmod`, `changefreq`, `priority`.
-  (És una SPA; de moment només l'arrel.)
-- `CNAME`: **no** (domini es queda a GitHub Pages).
-
-### 1.2 Metadades i nom semàntic a `index.html`
-
-- `<title>` bilingüe (preferència català primer). Opcions:
-  - (A) `Marc Ventosa San Martino — arquitectura i enginyeria · architecture & engineering`
-  - (B) `Marc Ventosa San Martino — architecture & engineering`
-  - Pendent de triar A/B.
-- `meta description` amb el nom complet + rol + keywords
-  (enginyeria civil, arquitectura, digital twins, patrimoni, ponts).
-- `<html lang="ca">` (coherent amb el default real).
-- Afegir:
-  - `<link rel="canonical" href="https://marcventosa.github.io/">`
-  - `og:title`, `og:description`, `og:url`, `og:type=website`,
-    `og:image` (+ `og:image:width/height/alt`),
-    `og:locale=ca_ES`, `og:locale:alternate=en_US`.
-  - `twitter:card=summary_large_image`, `twitter:title/description/image`.
-  - `<link rel="alternate" hreflang="ca">` i `hreflang="en"` apuntant tots
-    dos a la mateixa URL (auto-referència), i `x-default`.
-- Fer el **nom semàntic indexable**: el `<h1 class="site-title">` ha de
-  contenir el text complet "Marc Ventosa San Martino" dins del DOM
-  (mantenint l'estètica de 3 línies amb `<br>`). Cal revisar
-  `js/mobile-router.js` perquè no el destrueixi en `innerHTML` sinó que
-  conservi el text pla.
-
-### 1.3 Dades estructurades (`ld+json` a `index.html`)
-
-- `Person`:
-  - `name`: "Marc Ventosa San Martino"
-  - `alternateName`
-  - `jobTitle`
-  - `url`, `email`
-  - `sameAs`: LinkedIn (`https://linkedin.com/in/marc-ventosa`),
-    UPCommons, ScienceDirect
-  - `alumniOf`: UPC (Escola de Camins), KU Leuven
-  - `knowsAbout`
-- És el que fa que Google et reconegui com a entitat/persona.
-
-### 1.4 OG image (pendent de triar)
-
-Cal una imatge **1200×630 px** (JPG/PNG), p.ex. `images/og-image.jpg` o a
-`public/`. Opcions:
-1. Retrat teu amb fons net.
-2. Captura del slitscan / landing (coherent amb la web).
-3. Imatge de projecte icònica (maqueta, collage).
-4. Deixar com a TODO.
-
-`og:image` és el que fa que, en compartir l'enllaç (WhatsApp, LinkedIn, X,
-iMessage…), aparegui una targeta amb imatge en lloc d'un enllaç pelat. Sense
-aquest fitxer, la targeta surt sense imatge.
-
-### 1.5 Verificació
-
-- Enviar `sitemap.xml` a **Google Search Console** i verificar propietat.
-- Comprovar la targeta social amb un debugger (Facebook Sharing Debugger /
-  LinkedIn Post Inspector).
-- Validar el `ld+json` amb el Rich Results Test.
+- `npm run og:image` (`scripts/generate-og-image.mjs`) regenera
+  `images/og-image.jpg` (1200×630) a partir del slitscan.
 
 ---
 
-## Fase 2 — Futur (fora d'abast ara)
+## Fitxers clau
 
-- **Indexabilitat del contingut dinàmic**: projectes, registres, educació i
-  perfil es carreguen per JS. Opcions:
-  - Opció A (mínima): secció `<noscript>` o `hidden` amb text pla resum
-    (nom, bio, projectes, estudis, registres) perquè els crawlers el vegin.
-  - Opció B (robusta): pre-renderitzat en build (SSG) o pàgines estàtiques
-    per projecte.
-- Valorar domini propi en el futur (implicaria `CNAME`, `canonical`,
-  sitemap i possibles URLs per idioma).
-- Considerar URLs separades per idioma (avui: una URL, idioma per JS).
+- `scripts/seo.mjs`, `scripts/project-store.mjs`,
+  `scripts/generate-og-image.mjs`
+- `index.html` (blocs generats), `robots.txt`, `sitemap.xml`,
+  `public/robots.txt`, `public/sitemap.xml`
+- `_local/hidden-projects.json` (local, ignorat)
+- `.gitignore` (bloc `hidden-projects` gestionat)
+- `admin/admin.html`, `admin/admin.js`, `scripts/admin-plugin.mjs` (botó SEO i
+  separació públic/ocult)
+- `scripts/optimize-images.mjs` (salta carpetes de projectes ocults)
+- `css/base.css` (`.sr-only`)
 
 ---
 
-## Pendents de decisió (bloquejants de la Fase 1, quan s'indexi)
+## Com actualitzar contingut
 
-1. Títol bilingüe: opció (A) o (B)?
-2. OG image: opció 1 / 2 / 3 / 4?
-3. Confirmar que es pot tocar `index.html` + `js/mobile-router.js` per fer
-   el nom semàntic mantenint el disseny de 3 línies.
-4. Confirmar que els fitxers d'indexació van a `public/` (per arribar a
-   `dist/`, com amb `strings.en.json`).
+```bash
+npm run seo               # metadades, JSON-LD, resum estàtic, robots, sitemap
+npm run optimize:images   # variants WebP + manifest (després d'afegir imatges)
+npm run og:image          # regenerar targeta social si cal
+npm run translate         # textos EN (després es pot refrescar SEO des de l'admin)
+```
+
+Des de l'admin n'hi ha prou amb **Save** o **Refresh SEO**. Si es marca un
+projecte com a `hidden`, els seus textos/imatges es mouen a `_local/` i
+desapareixen de tot el que es publica; si l'admin llista imatges trackejades
+d'un projecte acabat d'ocultar, el següent `npm run seo` les desindexa de git
+(l'avís surt a la consola).
+
+---
+
+## Verificació i llançament (manual, fora del repo)
+
+1. Desplegar `main` (GitHub Pages) i comprovar en producció:
+   - `https://marcventosa.github.io/robots.txt`
+   - `https://marcventosa.github.io/sitemap.xml`
+   - Que `https://marcventosa.github.io/admin/admin.html` i `/dist/` no surtin
+     indexats.
+2. **Google Search Console** (compte de Google de l'autor):
+   - Verificar la propietat de `https://marcventosa.github.io/` amb meta tag o
+     fitxer HTML a l'arrel (cal token de Google; afegir-lo al `<head>`).
+   - Enviat el `sitemap.xml` i inspeccionar `/` per demanar indexació.
+   - Comprovar «Pàgines» i «Imatges» al cap d'uns dies.
+3. Validar JSON-LD amb Rich Results Test i la targeta social amb LinkedIn Post
+   Inspector / Facebook Sharing Debugger.
+4. Si algun PDF o imatge oculta hagués quedat en un commit antic de GitHub,
+   caldria reescriure historial (fora d'abast; no s'ha fet).
+
+---
+
+## Temps d'indexació (orientatiu)
+
+- Un cop desplegat i amb el sitemap enviat a Search Console: normalment
+  **dies a 1–2 setmanes** per veure la landing indexada; pot trigar més en un
+  domini `github.io` jove o amb poca autoritat.
+- Per posicionar sota «marc ventosa arquitectura» / «marc ventosa enginyeria»
+  caldrà **diverses setmanes o mesos** i enllaços/enllaços externs (LinkedIn,
+  UPCommons, GitHub, currículum) apuntant a la web; no és immediat.
+- Les imatges poden trigar una mica més que la pàgina (Google Images va per
+  separat). Es pot accelerar amb Search Console → Inspecció d'URL i sol·licitar
+  indexació, i comprovant que les imatges del sitemap retornen 200.

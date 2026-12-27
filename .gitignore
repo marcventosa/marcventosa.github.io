@@ -1,6 +1,8 @@
 node_modules/
 .env
 pdfs/
+*.pdf
+/_local/
 
 # Heavy source originals kept local only; the WebP variants are committed.
 /images/ZIG-ZAM/vista1-porta.png
@@ -10,3 +12,7 @@ pdfs/
 /images/ZIG-ZAM/vista5-marti.png
 /images/ZIG-ZAM/vista6-marti.png
 /images/gravetats/collage-patis.png
+
+# hidden-projects:start (managed by scripts/project-store.mjs)
+/images/abans-del-cim/
+# hidden-projects:end

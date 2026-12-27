@@ -5,6 +5,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "optimize:images": "node scripts/optimize-images.mjs",
+    "seo": "node scripts/seo.mjs",
+    "og:image": "node scripts/generate-og-image.mjs",
     "pdf": "python scripts/pdf-to-png.py",
     "translate": "node scripts/translate.mjs",
     "translate:watch": "node scripts/translate.mjs --watch"

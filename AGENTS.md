@@ -6,9 +6,9 @@ només com a servidor de desenvolupament i eina de build. Aquest document és pe
 al següent agent: descriu com està muntat el lloc, on viu cada cosa i quines
 pedres hi ha al camí.
 
-> Documentació existent: `NEXT-STEPS.md` conté el pla SEO. **No executar res
-> d'aquell document fins que l'autor doni l'ordre expressa d'indexar la web**
-> (la web és WIP i vol quedar fora dels buscadors).
+> SEO/indexació: implementat el 27/12/2026 per ordre expressa de l'autor
+> (vegeu `NEXT-STEPS.md`). Només s'indexa la landing; PDFs i projectes `hidden`
+> queden fora de GitHub/GitHub Pages i de l'indexació.
 
 > Les regles globals (`C:\Users\marcv\AGENTS.md`: seguretat, estil, testing,
 > ús dels MCP, etc.) **segueixen aplicant**. Aquest fitxer només afegeix el
@@ -23,12 +23,14 @@ index.html                  Punt d'entrada únic (landing + perfil + contenidors
 css/                        Estils (vegeu §8)
 js/                         Lògica del lloc (vanilla ES modules)
 admin/                      Editor local (només dev, via plugin de Vite)
-scripts/                    translate / optimize-images / admin-plugin / migrate
+scripts/                    translate / optimize-images / admin-plugin / migrate / seo / project-store
 images/<projecte>/          Originals + variants WebP + text.txt/text.en.txt
 fonts/                      Monument Grotesk, BDO Grotesk, Ronzino
 public/                     Còpia dels JSON/TXT d'execució (Vite la serveix primer!)
 dist/                       Build antic versionat; NO és la font de producció
-projects.json               Definició de projectes i galeries
+robots.txt / sitemap.xml    Indexació (arrel = producció; còpia a public/ per dev; generats per `npm run seo`)
+_local/                     Dades locals gitignored (hidden-projects.json, etc.)
+projects.json               Definició de projectes públics i galeries (només no ocults)
 misc.json                   Col·lagen d'imatges lliures ("misc")
 profile.json / .en.json     Trajectòria + registres del perfil
 profile.txt / .en.txt       Bio del perfil
@@ -60,8 +62,10 @@ images-manifest.json        Metadades + variants WebP (generat)
 Fitxers duplicats a mantenir iguals:
 `projects.json`, `misc.json`, `profile.json`, `profile.en.json`,
 `profile.txt`, `profile.en.txt`, `education.txt`, `education.en.txt`,
-`strings.json`, `strings.en.json` (i `glossary.json`, tot i que public/ és
-només una còpia antiga equivalent).
+`strings.json`, `strings.en.json`, `robots.txt`, `sitemap.xml` (i
+`glossary.json`, tot i que public/ és només una còpia antiga equivalent).
+`npm run seo` manté `projects.json`/`public/projects.json`, `robots.txt` i
+`sitemap.xml` sincronitzats.
 
 ---
 
@@ -375,15 +379,22 @@ substituir mai una traducció existent**.
 - Funcions: llista de projectes, galeria (afegir imatge / imatge+imatge /
   imatge+text, reordenar, editar JSON), filtres (B/N, contrast, threshold,
   negatiu, color, brillantor, marge), fragments `text.txt`, llibreria d'imatges
-  (pujar/esborrar), glossari, desar, optimitzar, traduir.
+  (pujar/esborrar), glossari, desar, optimitzar, traduir, **Refresh SEO**.
 - Endpoints: `/admin-api/state`, `/projects`, `/text`, `/glossary`,
   `/create-project`, `/upload`, `/delete-image`, `/optimize`, `/translate`,
-  `/migrate`.
-- En desar projectes escriu **`projects.json` i `public/projects.json`** (ja
-  sincronitzat). En desar text escriu `images/<id>/text.txt` i llança
+  `/migrate`, `/seo`.
+- En desar projectes: els visibles van a **`projects.json` i
+  `public/projects.json`**; els que tenen `hidden: true` van a
+  **`_local/hidden-projects.json`** (gitignored) i la seva carpeta
+  `/images/<id>/` s'afegeix al bloc gestionat de `.gitignore`. El backend els
+  fusiona en carregar l'estat de l'admin.
+- En desar text escriu `images/<id>/text.txt`, regenera SEO i llança
   `translate.mjs` en segon pla (llevat que es desactivi).
 - En pujar una imatge: escriu el fitxer i executa `optimize-images.mjs`.
   En esborrar: elimina l'original i els variants `stem@*w.webp` i reoptimitza.
+- Optimitzar, traduir, desar o esborrar imatges dispara també `npm run seo`
+  (o el botó **Refresh SEO**). No editar a mà els blocs generats d'`index.html`,
+  `robots.txt` ni `sitemap.xml`.
 - El glossari es desa només a l'arrel (`glossary.json`); `public/glossary.json`
   no s'usa en producció.
 
@@ -398,7 +409,9 @@ npm run build            # genera dist/ (no és el que es publica)
 npm run preview          # previsualitza dist/
 npm run translate        # tradueix textos/strings/perfil (idempotent amb caché)
 npm run translate:watch  # el mateix, vigilant canvis
-npm run optimize:images  # variants WebP + manifest
+npm run optimize:images  # variants WebP + manifest (salta projectes ocults)
+npm run seo              # metadades/JSON-LD/resum estàtic + robots.txt + sitemap.xml
+npm run og:image         # regenera images/og-image.jpg (1200x630)
 ```
 
 No hi ha tests, lint ni typecheck. Per validar scripts:
@@ -428,17 +441,32 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
 9. **Text amb `\n`**: `applyStrings` usa `textContent`; cal `white-space:
    pre-line` (o `pre-wrap`) al contenidor.
 10. **Imatges noves**: executar `optimize:images`; si no, no tindran `srcset`.
-11. **Admin**: només dev i sense auth. No el desplegis.
-12. **Windows/PowerShell**: no hi ha `head`; `$PID` és de només lectura; la
+11. **Admin**: només dev i sense auth. No el desplegis. Porta `noindex`.
+12. **Projectes `hidden`**: mai a `projects.json`/`public/projects.json` (només
+    a `_local/hidden-projects.json`), ni al manifest, ni al sitemap, ni a
+    l'HTML. Si es marca un projecte publicat com a ocult, `npm run seo` en
+    desindexa les imatges de git (`git rm --cached`, fitxers locals intactes).
+13. **PDFs**: `pdfs/` i `*.pdf` són gitignored; no han d'arribar mai a GitHub
+    ni a `public/`. `robots.txt` també els bloqueja.
+14. **Windows/PowerShell**: no hi ha `head`; `$PID` és de només lectura; la
     consola pot malmetre accents en mostrar fitxers (llegeix amb l'eina de
     fitxers o amb Node, no et refiïs del `Get-Content` per verificar UTF-8).
 
 ---
 
-## 14. Estat actual (novembre 2026)
+## 14. Estat actual (desembre 2026)
 
-- HEAD: `b839dbf` *feat: negative image slides with unified black scene*, que
-  inclou la correcció de traduccions, `css/negative.css`, el sincronisme
+- **SEO/indexació implementat (2026-12-27)**: `npm run seo` genera
+  metadades/OG/Twitter/canonical, JSON-LD (`Person`, `WebSite`, `ProfilePage`,
+  `ItemList`), resum estàtic `.sr-only` de projectes/perfil/registres dins
+  `index.html`, `robots.txt` i `sitemap.xml` (arrel + `public/`) amb image
+  sitemap. `og:image` 1200×630 a `images/og-image.jpg`. Admin amb botó
+  **Refresh SEO** i regeneració automàtica. `abans-del-cim` mogut a
+  `_local/hidden-projects.json` i les seves imatges desindexades de git
+  (segueixen en local, gitignored). `admin/` i `dist/` amb `noindex` i
+  bloquejats a robots. Detalls i pendents (Search Console) a `NEXT-STEPS.md`.
+- HEAD anterior: `b839dbf` *feat: negative image slides with unified black scene*,
+  que inclou la correcció de traduccions, `css/negative.css`, el sincronisme
   `public/projects.json` i el projecte `ZIG-ZAM`.
 - **Treball en curs sense cometre: suport de peu de foto per imatge.**
   Implementat (2026-11-12) a:
@@ -464,9 +492,11 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
 - La web publicada serveix l'arrel de `main`; `profile.en.txt` i
   `strings.en.json` ja es veuen correctes en línia.
 - Pendents coneguts:
-  - `NEXT-STEPS.md` (SEO) **congelat** fins ordre expressa.
-  - `ZIG-ZAM` és un placeholder sense imatges.
-  - `abans-del-cim` està ocult (`hidden: true`).
+  - `NEXT-STEPS.md`: verificació manual a Google Search Console (token de
+    verificació, enviar sitemap, inspeccionar `/`).
+  - `ZIG-ZAM` ja té imatges però li falta `label` (el loader posa l'id en
+    majúscules).
+  - `abans-del-cim` és a `_local/hidden-projects.json` (ocult, fora de git).
   - Les llegendes de `misc.json` i els `alt` de les imatges no es tradueixen
     (els peus de foto de projecte, en canvi, tenen camp EN propi).
   - `dist/` no està actualitzat respecte de l'arrel.

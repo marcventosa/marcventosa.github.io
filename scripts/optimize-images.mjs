@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { promises as fs } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { getHiddenProjectIds } from './project-store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -19,13 +20,15 @@ const QUALITY = 80;
 const EXT_RE = /\.(png|jpe?g)$/i;
 const VARIANT_RE = /@\d+w\.(webp|png|jpe?g)$/i;
 
-async function walk(dir) {
+async function walk(dir, skipDirs = new Set()) {
   const entries = await fs.readdir(dir, { withFileTypes: true });
   const files = [];
   for (const e of entries) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      files.push(...(await walk(p)));
+      // Hidden project folders stay local only: never add them to the manifest.
+      if (dir === IMAGES_DIR && skipDirs.has(e.name)) continue;
+      files.push(...(await walk(p, skipDirs)));
     } else if (EXT_RE.test(e.name) && !VARIANT_RE.test(e.name)) {
       files.push(p);
     }
@@ -50,10 +53,18 @@ async function main() {
   const force = requested.includes('--force');
   const targets = requested.filter((a) => !a.startsWith('--'));
   const targeted = targets.length > 0;
+  const hiddenIds = new Set(await getHiddenProjectIds());
+  const isHiddenImage = (absPath) => {
+    const rel = toPosix(path.relative(IMAGES_DIR, absPath));
+    const [folder] = rel.split('/');
+    return hiddenIds.has(folder);
+  };
   const candidates = targeted
     ? targets.map((p) => path.resolve(ROOT, p))
-    : await walk(IMAGES_DIR);
-  const files = candidates.filter((file) => EXT_RE.test(file) && !VARIANT_RE.test(file));
+    : await walk(IMAGES_DIR, hiddenIds);
+  const files = candidates.filter(
+    (file) => EXT_RE.test(file) && !VARIANT_RE.test(file) && !isHiddenImage(file)
+  );
   if (!files.length) {
     console.log('No matching PNG/JPG files to optimize.');
     return;

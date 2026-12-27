@@ -39,24 +39,24 @@
       },
       {
         "src": "images/gravetats/gravetats.gif",
-        "alt": "gravetats.gif",
+        "alt": "Gravetats ? Animaci? del projecte",
         "imageHeight": 100
       },
       {
         "src": "images/gravetats/collage-patis.png",
-        "alt": "collage-patis.png",
+        "alt": "Gravetats ? Collage del pati",
         "imageHeight": 50
       },
       {
         "src": [
           "images/gravetats/habitar.png"
         ],
-        "alt": "",
+        "alt": "Gravetats ? Habitar",
         "imageHeight": 90
       },
       {
         "src": "images/gravetats/agregacions.gif",
-        "alt": "agregacions.gif",
+        "alt": "Gravetats ? Agregacions",
         "imageHeight": 70,
         "bw": true
       },
@@ -102,12 +102,12 @@
       },
       {
         "src": "images/neoenvelat/andami-1.png",
-        "alt": "andami-1.png",
+        "alt": "Neo Envelat ? Bastida",
         "imageHeight": 60
       },
       {
         "src": "images/neoenvelat/envelat-badalona-1935.jpg",
-        "alt": "envelat-badalona-1935.jpg",
+        "alt": "Neo Envelat ? Envelat de Badalona (1935), refer?ncia hist?rica",
         "caption": "ALBARDANER, Francesc i MAÑÀ, Josep. Arquitectura de l'envelat. Dins: L'Envelat: arquitectura singular i símbol de la festa major. Barcelona: Generalitat de Catalunya, 2017, p. 24"
       }
     ],
@@ -189,12 +189,12 @@
       },
       {
         "src": "images/ZIG-ZAM/vista 2.png",
-        "alt": "vista 2.png",
+        "alt": "ZIG-ZAM ? Vista 2",
         "imageHeight": 40
       },
       {
         "src": "images/ZIG-ZAM/vista5-marti.png",
-        "alt": "vista5-marti.png",
+        "alt": "ZIG-ZAM ? Vista 5",
         "imageHeight": 40
       }
     ]
@@ -242,43 +242,10 @@
       },
       {
         "src": "images/refact/plantes2.png",
-        "alt": "plantes2.png"
+        "alt": "Refact ? Plantes"
       }
     ],
     "label": "REFACT"
-  },
-  {
-    "id": "abans-del-cim",
-    "mobileLayout": {
-      "textPosition": "below",
-      "imageAspect": "landscape",
-      "columnCount": 1
-    },
-    "gallery": [
-      {
-        "src": "images/abans-del-cim/DSC_0274.JPG",
-        "alt": "Abans del Cim - DSC_0274",
-        "text": "text1"
-      },
-      {
-        "src": "images/abans-del-cim/planta-abanscim-01.png",
-        "alt": "Abans del Cim - Planta Abans Cim"
-      },
-      {
-        "src": "images/abans-del-cim/collage.png",
-        "alt": "Abans del Cim - Collage"
-      },
-      {
-        "src": "images/abans-del-cim/DSC_0272.JPG",
-        "alt": "Abans del Cim - DSC_0272"
-      },
-      {
-        "src": "images/abans-del-cim/DSC_0273.JPG",
-        "alt": "Abans del Cim - DSC_0273"
-      }
-    ],
-    "hidden": true,
-    "label": "A MONT"
   },
   {
     "id": "envoltura",
@@ -339,12 +306,12 @@
       },
       {
         "src": "images/pauhaus/mosaic_lamines_BP6.png",
-        "alt": "mosaic_lamines_BP6.png",
+        "alt": "Casa Pau ? Mosaic de l?mines",
         "imageHeight": 97
       },
       {
         "src": "images/pauhaus/sketch_bp6.png",
-        "alt": "sketch_bp6.png",
+        "alt": "Casa Pau ? Esb?s",
         "imageHeight": 30,
         "bw": true
       }

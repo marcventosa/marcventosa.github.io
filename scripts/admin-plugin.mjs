@@ -16,6 +16,7 @@ import {
   removeOutputFile,
   writeCrops
 } from './crop-image.mjs';
+import { syncProjectStore, writeAllProjects } from './project-store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -30,6 +31,7 @@ const PDF_STATE_PATH = path.join(PDFS_DIR, '.pdf-state.json');
 const OPTIMIZE_SCRIPT = path.join(ROOT, 'scripts', 'optimize-images.mjs');
 const TRANSLATE_SCRIPT = path.join(ROOT, 'scripts', 'translate.mjs');
 const MIGRATE_SCRIPT = path.join(ROOT, 'scripts', 'migrate-inline-text.mjs');
+const SEO_SCRIPT = path.join(ROOT, 'scripts', 'seo.mjs');
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 const VARIANT_RE = /@\d+w\.(webp|png|jpe?g)$/i;
@@ -47,10 +49,18 @@ const writeJson = (p, data) =>
 
 // Vite serves public/ before the repo root, so the admin must keep both copies
 // in sync. The build then copies public/projects.json into dist/.
-const writeProjects = async (projects) => {
-  await writeJson(PROJECTS_PATH, projects);
-  await writeJson(PUBLIC_PROJECTS_PATH, projects);
+const writeProjects = async (projects) => writeAllProjects(projects);
+
+const readAllProjects = async () => {
+  const { visible, hidden } = await syncProjectStore();
+  return [...visible, ...hidden];
 };
+
+const seoPayload = (o) => ({
+  code: o.code,
+  out: (o.out || '').slice(-2000),
+  err: (o.err || '').slice(-2000)
+});
 
 const writeManifest = (manifest) =>
   fs.writeFile(MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf8');
@@ -183,7 +193,7 @@ async function listFolders() {
 }
 
 async function buildState() {
-  const projects = await readJson(PROJECTS_PATH, []);
+  const projects = await readAllProjects();
   const manifest = await readJson(MANIFEST_PATH, {});
   const pdfState = await readJson(PDF_STATE_PATH, {});
   const crops = await readCrops();
@@ -218,7 +228,8 @@ async function handleApi(req, res, pathname) {
       const { projects } = await readBody(req);
       if (!Array.isArray(projects)) throw new Error('projects must be an array');
       await writeProjects(projects);
-      return sendJson(res, 200, { ok: true });
+      const seo = await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, { ok: true, seo: seoPayload(seo) });
     }
 
     if (pathname === '/admin-api/text' && req.method === 'POST') {
@@ -229,13 +240,18 @@ async function handleApi(req, res, pathname) {
       await fs.mkdir(dir, { recursive: true });
       const out = fragments.map(serializeFragment).filter(Boolean);
       await fs.writeFile(path.join(dir, 'text.txt'), out.length ? out.join('\n\n//\n\n') + '\n' : '', 'utf8');
+      const seo = await runNode(SEO_SCRIPT);
       if (translate) {
-        runNode(TRANSLATE_SCRIPT).then((r) => {
-          if (r.code === 0) console.log('[admin] translation done');
-          else console.warn('[admin] translation finished with code', r.code);
+        runNode(TRANSLATE_SCRIPT).then(async (r) => {
+          if (r.code === 0) {
+            await runNode(SEO_SCRIPT);
+            console.log('[admin] translation done');
+          } else {
+            console.warn('[admin] translation finished with code', r.code);
+          }
         });
       }
-      return sendJson(res, 200, { ok: true, translating: translate });
+      return sendJson(res, 200, { ok: true, translating: translate, seo: seoPayload(seo) });
     }
 
     if (pathname === '/admin-api/glossary' && req.method === 'GET') {
@@ -256,7 +272,7 @@ async function handleApi(req, res, pathname) {
       const { id } = await readBody(req);
       const safeId = safeSegment(id);
       if (!safeId) throw new Error('id required');
-      const projects = await readJson(PROJECTS_PATH, []);
+      const projects = await readAllProjects();
       if (projects.some((p) => p.id === safeId)) throw new Error('project already exists');
       const dir = path.join(IMAGES_DIR, safeId);
       await fs.mkdir(dir, { recursive: true });
@@ -525,17 +541,37 @@ async function handleApi(req, res, pathname) {
           await writeCrops(latest);
         }
       }
+      await runNode(SEO_SCRIPT);
       return sendJson(res, 200, { ok: true });
     }
 
     if (pathname === '/admin-api/optimize' && req.method === 'POST') {
       const o = await runNode(OPTIMIZE_SCRIPT);
-      return sendJson(res, 200, { ok: true, code: o.code, output: o.out, error: o.err });
+      const seo = await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, {
+        ok: true,
+        code: o.code,
+        output: o.out,
+        error: o.err,
+        seo: seoPayload(seo)
+      });
     }
 
     if (pathname === '/admin-api/translate' && req.method === 'POST') {
       const o = await runNode(TRANSLATE_SCRIPT);
-      return sendJson(res, 200, { ok: true, code: o.code, output: o.out, error: o.err });
+      const seo = await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, {
+        ok: true,
+        code: o.code,
+        output: o.out,
+        error: o.err,
+        seo: seoPayload(seo)
+      });
+    }
+
+    if (pathname === '/admin-api/seo' && req.method === 'POST') {
+      const o = await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, { ok: true, ...seoPayload(o) });
     }
 
     return sendJson(res, 404, { ok: false, error: 'Not found' });

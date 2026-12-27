@@ -1,0 +1,604 @@
+// Generate the SEO layer for the single indexable URL (the landing):
+// - meta tags, Open Graph/Twitter, canonical and JSON-LD in index.html
+// - a static, screen-reader-accessible project summary in index.html
+// - sitemap.xml (with image sitemap entries) and robots.txt at the repo root
+//   and in public/ (Vite dev serves public/ first)
+//
+// Hidden projects are kept in _local/hidden-projects.json and are never
+// included in any published file. Run with `npm run seo`.
+
+import { promises as fs } from 'fs';
+import path from 'path';
+import {
+  ROOT,
+  PUBLIC_DIR,
+  IMAGES_DIR,
+  syncProjectStore,
+  findTrackedHiddenImages,
+  untrackHiddenImages
+} from './project-store.mjs';
+
+const SITE_ORIGIN = 'https://marcventosa.github.io';
+const SITE_URL = `${SITE_ORIGIN}/`;
+const INDEX_PATH = path.join(ROOT, 'index.html');
+const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
+const MISC_PATH = path.join(ROOT, 'misc.json');
+const PROFILE_PATH = path.join(ROOT, 'profile.json');
+const PROFILE_INTRO_PATH = path.join(ROOT, 'profile.txt');
+const EDUCATION_PATH = path.join(ROOT, 'education.txt');
+const OG_IMAGE_REL = 'images/og-image.jpg';
+const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
+
+const TITLE = 'Marc Ventosa San Martino — Arquitectura i Enginyeria';
+const DESCRIPTION =
+  "Marc Ventosa San Martino — arquitectura i enginyeria. Projectes d'arquitectura, enginyeria civil, patrimoni, ponts, maquetes i construcció. UPC / KU Leuven.";
+const AUTHOR_NAME = 'Marc Ventosa San Martino';
+const EMAIL = 'marc.ventosa@estudiantat.upc.edu';
+const LINKEDIN = 'https://linkedin.com/in/marc-ventosa';
+
+const KNOWN_ABOUT = [
+  'Arquitectura',
+  'Enginyeria civil',
+  "Ponts d'obra de fàbrica",
+  'Patrimoni històric',
+  'Digital twins',
+  'Urbanització',
+  'Estructures hidràuliques',
+  'Maquetes i fabricació digital',
+  'Programació web'
+];
+
+async function readText(filePath, fallback = '') {
+  try {
+    return await fs.readFile(filePath, 'utf8');
+  } catch {
+    return fallback;
+  }
+}
+
+async function readJson(filePath, fallback) {
+  try {
+    return JSON.parse(await fs.readFile(filePath, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+async function writeIfChanged(filePath, content) {
+  let current = null;
+  try {
+    current = await fs.readFile(filePath, 'utf8');
+  } catch {
+    // missing file
+  }
+  if (current === content) return false;
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, content, 'utf8');
+  return true;
+}
+
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const escapeXml = escapeHtml;
+
+const encodeUrlPath = (rel) =>
+  String(rel)
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((segment) => encodeURIComponent(segment).replace(/%40/g, '@'))
+    .join('/');
+
+const absoluteUrl = (rel) => `${SITE_ORIGIN}/${encodeUrlPath(rel)}`;
+
+const plainText = (value) =>
+  String(value ?? '')
+    .replace(/\$([^$]+)\$/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const richText = (value) => {
+  const escaped = escapeHtml(value);
+  return escaped.replace(/\$([^$]+)\$/g, '<em>$1</em>');
+};
+
+function truncate(text, max = 360) {
+  if (text.length <= max) return text;
+  const slice = text.slice(0, max);
+  const lastStop = Math.max(
+    slice.lastIndexOf('. '),
+    slice.lastIndexOf('; '),
+    slice.lastIndexOf(', '),
+    slice.lastIndexOf(' ')
+  );
+  return slice.slice(0, lastStop > max * 0.6 ? lastStop : max).trim() + '…';
+}
+
+function parseTextBlock(block) {
+  let header = block;
+  let body = '';
+  const sep = block.indexOf('/');
+  if (sep !== -1) {
+    header = block.slice(0, sep);
+    body = block.slice(sep + 1);
+  }
+  let title = '';
+  let subtitle = '';
+  const match = header.match(/\*([^*]+)\*/);
+  if (match) {
+    title = match[1].trim();
+    subtitle = header.replace(/\*[^*]+\*/, '').trim();
+  } else {
+    subtitle = header.trim();
+  }
+  return { title, subtitle, body: body.trim() };
+}
+
+function parseTextBlocks(raw) {
+  return String(raw || '')
+    .replace(/\r\n?/g, '\n')
+    .split('//')
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map(parseTextBlock);
+}
+
+function firstParagraph(body) {
+  const parts = String(body || '')
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return plainText(parts[0] || '');
+}
+
+function projectLabel(project) {
+  return project.label || String(project.id).toUpperCase();
+}
+
+function resolveImageAsset(src, manifest) {
+  const clean = String(src || '').replace(/\\/g, '/').replace(/^\/+/, '');
+  if (!clean) return null;
+  const entry = manifest[clean];
+  if (entry && Array.isArray(entry.variants) && entry.variants.length) {
+    const sorted = [...entry.variants].sort((a, b) => b.w - a.w);
+    for (const variant of sorted) {
+      if (variant && variant.src) return variant.src;
+    }
+  }
+  return clean;
+}
+
+function fileExists(rel) {
+  return fs
+    .access(path.join(ROOT, rel))
+    .then(() => true)
+    .catch(() => false);
+}
+
+async function collectPublicImages(projects, misc, manifest, hiddenIds) {
+  const hiddenPrefixes = hiddenIds.map((id) => `images/${id}/`);
+  const seen = new Set();
+  const images = [];
+
+  const addImage = async (src, title, caption, fallbackLabel) => {
+    const asset = resolveImageAsset(src, manifest);
+    if (!asset) return;
+    if (hiddenPrefixes.some((prefix) => asset.startsWith(prefix))) return;
+    if (!(await fileExists(asset))) return;
+    const url = absoluteUrl(asset);
+    if (seen.has(url)) return;
+    seen.add(url);
+    const cleanTitle = truncate(plainText(title || fallbackLabel || ''), 140) || AUTHOR_NAME;
+    const cleanCaption = truncate(plainText(caption || ''), 300) || cleanTitle;
+    images.push({ url, title: cleanTitle, caption: cleanCaption });
+  };
+
+  for (const project of projects) {
+    const label = projectLabel(project);
+    for (const item of project.gallery || []) {
+      if (!item || !item.src) continue;
+      const sources = Array.isArray(item.src) ? item.src : [item.src];
+      const alts = Array.isArray(item.alt) ? item.alt : [item.alt];
+      for (let i = 0; i < sources.length; i += 1) {
+        const rawAlt = plainText(alts[i] || '');
+        const altIsFilename = !rawAlt || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(rawAlt);
+        const alt = altIsFilename ? label : rawAlt;
+        const title = alt.toLowerCase().includes(label.toLowerCase()) ? alt : `${label} — ${alt}`;
+        const caption = item.caption
+          ? `${title}. ${plainText(item.caption)}`
+          : `${title}. Projecte de ${AUTHOR_NAME}.`;
+        await addImage(sources[i], title, caption, label);
+      }
+    }
+  }
+
+  for (const group of Array.isArray(misc) ? misc : []) {
+    const caption = plainText(group?.caption || '');
+    const groupName = plainText(group?.project || '');
+    for (const item of group?.images || []) {
+      if (!item || !item.src) continue;
+      const title = caption || groupName || AUTHOR_NAME;
+      const fullCaption = caption ? `${caption} — ${AUTHOR_NAME}` : `Projecte de ${AUTHOR_NAME}`;
+      await addImage(item.src, title, fullCaption, groupName);
+    }
+  }
+
+  await addImage(
+    'images/dibuix-2.jpeg',
+    `Dibuix — ${AUTHOR_NAME}`,
+    `Dibuix de ${AUTHOR_NAME}`,
+    'Dibuix'
+  );
+
+  return images;
+}
+
+function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
+  const sameAs = new Set([LINKEDIN]);
+  for (const reg of profile.registres || []) {
+    if (reg && reg.link) sameAs.add(reg.link);
+  }
+
+  const person = {
+    '@type': 'Person',
+    '@id': `${SITE_URL}#person`,
+    name: AUTHOR_NAME,
+    alternateName: 'Marc Ventosa',
+    jobTitle: 'Arquitectura i enginyeria',
+    description: DESCRIPTION,
+    url: SITE_URL,
+    image: OG_IMAGE_URL,
+    email: `mailto:${EMAIL}`,
+    alumniOf: [
+      {
+        '@type': 'CollegeOrUniversity',
+        name: "Universitat Politècnica de Catalunya (UPC) — ETSECCPB, Grau en Enginyeria Civil"
+      },
+      {
+        '@type': 'CollegeOrUniversity',
+        name: "Universitat Politècnica de Catalunya (UPC) — ETSAB, Grau en Estudis d'Arquitectura"
+      },
+      { '@type': 'CollegeOrUniversity', name: 'KU Leuven' }
+    ],
+    knowsAbout: KNOWN_ABOUT,
+    sameAs: [...sameAs]
+  };
+
+  const itemList = {
+    '@type': 'ItemList',
+    '@id': `${SITE_URL}#projectes`,
+    name: 'Projectes',
+    numberOfItems: projects.length,
+    itemListElement: projects.map((project, index) => {
+      const info = summaryTexts.get(project.id) || {};
+      const images = imageSets.get(project.id) || [];
+      const work = {
+        '@type': 'CreativeWork',
+        name: projectLabel(project),
+        description: truncate(
+          [info.title, info.subtitle, info.summary].filter(Boolean).join(' — '),
+          500
+        ),
+        creator: { '@id': `${SITE_URL}#person` },
+        position: index + 1
+      };
+      if (images.length) work.image = images[0];
+      return work;
+    })
+  };
+
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      person,
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_URL}#website`,
+        url: SITE_URL,
+        name: TITLE,
+        inLanguage: 'ca',
+        publisher: { '@id': `${SITE_URL}#person` }
+      },
+      {
+        '@type': 'ProfilePage',
+        '@id': `${SITE_URL}#page`,
+        url: SITE_URL,
+        name: TITLE,
+        description: DESCRIPTION,
+        inLanguage: 'ca',
+        isPartOf: { '@id': `${SITE_URL}#website` },
+        about: { '@id': `${SITE_URL}#person` },
+        mainEntity: { '@id': `${SITE_URL}#person` }
+      },
+      itemList
+    ]
+  };
+
+  const jsonLd = JSON.stringify(graph, null, 2).replace(/</g, '\\u003c');
+
+  return [
+    `<title>${escapeHtml(TITLE)}</title>`,
+    `<meta name="description" content="${escapeHtml(DESCRIPTION)}">`,
+    '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">',
+    `<link rel="canonical" href="${SITE_URL}">`,
+    `<link rel="alternate" hreflang="x-default" href="${SITE_URL}">`,
+    `<meta property="og:type" content="profile">`,
+    `<meta property="og:site_name" content="${escapeHtml(AUTHOR_NAME)}">`,
+    `<meta property="og:title" content="${escapeHtml(TITLE)}">`,
+    `<meta property="og:description" content="${escapeHtml(DESCRIPTION)}">`,
+    `<meta property="og:url" content="${SITE_URL}">`,
+    `<meta property="og:image" content="${OG_IMAGE_URL}">`,
+    '<meta property="og:image:type" content="image/jpeg">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    `<meta property="og:image:alt" content="${escapeHtml(`${AUTHOR_NAME} — arquitectura i enginyeria`)}">`,
+    '<meta property="og:locale" content="ca_ES">',
+    '<meta property="og:locale:alternate" content="en_US">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:title" content="${escapeHtml(TITLE)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(DESCRIPTION)}">`,
+    `<meta name="twitter:image" content="${OG_IMAGE_URL}">`,
+    `<script type="application/ld+json">\n${jsonLd}\n</script>`
+  ].join('\n');
+}
+
+function buildSeoContent({ projects, profile, profileIntro, education, misc, summaryTexts }) {
+  const educationLines = String(education || '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  const projectHtml = [];
+  for (const project of projects) {
+    const label = projectLabel(project);
+    const info = summaryTexts.get(project.id) || {};
+    const parts = [`<h3>${escapeHtml(label)}</h3>`];
+    const metaBits = [];
+    if (info.title) metaBits.push(`<strong>${escapeHtml(info.title)}</strong>`);
+    if (info.subtitle) metaBits.push(escapeHtml(info.subtitle));
+    if (metaBits.length) parts.push(`<p>${metaBits.join(' — ')}</p>`);
+    if (info.summary) parts.push(`<p>${richText(info.summary)}</p>`);
+    projectHtml.push(`<article>\n${parts.join('\n')}\n</article>`);
+  }
+
+  const trajectoryHtml = (profile.trajectoria || [])
+    .map((item) => {
+      const role = [item.position, item.year].filter(Boolean).join(' — ');
+      const learnings = plainText(item.learnings || '');
+      return `<li>${escapeHtml(role)}${learnings ? `: ${escapeHtml(learnings)}` : ''}</li>`;
+    })
+    .join('\n');
+
+  const registresHtml = (profile.registres || [])
+    .map((item) => {
+      const title = plainText(item.title || '');
+      const description = plainText(item.description || '');
+      const date = plainText(item.date || '');
+      return `<li>${escapeHtml(title)}${description ? ` — ${escapeHtml(description)}` : ''}${date ? ` (${escapeHtml(date)})` : ''}</li>`;
+    })
+    .join('\n');
+
+  const miscCaptions = [];
+  for (const group of Array.isArray(misc) ? misc : []) {
+    const caption = plainText(group?.caption || '');
+    if (caption && !miscCaptions.includes(caption)) miscCaptions.push(caption);
+  }
+
+  const lines = [
+    '<section id="seo-index" class="sr-only" aria-label="Resum del portfolio de Marc Ventosa San Martino">',
+    `<p><strong>${escapeHtml(AUTHOR_NAME)}</strong> — arquitectura i enginyeria. ${escapeHtml(plainText(profileIntro))}</p>`,
+    educationLines.length
+      ? `<p>Formació: ${educationLines.map(escapeHtml).join(' · ')}</p>`
+      : '',
+    '<h2>Projectes</h2>',
+    ...projectHtml,
+    '<h2>Trajectòria i registres</h2>',
+    trajectoryHtml ? `<ul>\n${trajectoryHtml}\n</ul>` : '',
+    registresHtml ? `<ul>\n${registresHtml}\n</ul>` : '',
+    miscCaptions.length
+      ? `<h2>Altres treballs</h2>\n<ul>\n${miscCaptions.map((c) => `<li>${escapeHtml(c)}</li>`).join('\n')}\n</ul>`
+      : ''
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function injectBetweenMarkers(html, startPrefix, endMarker, content, indent) {
+  const eol = html.includes('\r\n') ? '\r\n' : '\n';
+  const startIdx = html.indexOf(startPrefix);
+  if (startIdx === -1) throw new Error(`Missing marker: ${startPrefix}`);
+  const startEnd = html.indexOf('-->', startIdx);
+  if (startEnd === -1) throw new Error(`Unclosed marker: ${startPrefix}`);
+  const contentStart = startEnd + 3;
+  const endIdx = html.indexOf(endMarker, contentStart);
+  if (endIdx === -1) throw new Error(`Missing end marker: ${endMarker}`);
+  const indented = content
+    .split('\n')
+    .map((line) => (line ? indent + line : line))
+    .join(eol);
+  return (
+    html.slice(0, contentStart) +
+    eol +
+    indented +
+    eol +
+    indent +
+    html.slice(endIdx)
+  );
+}
+
+function buildSitemap(images, lastmod) {
+  const imageEntries = images
+    .map((image) => {
+      const lines = [
+        '    <image:image>',
+        `      <image:loc>${escapeXml(image.url)}</image:loc>`,
+        `      <image:title>${escapeXml(image.title)}</image:title>`,
+        `      <image:caption>${escapeXml(image.caption)}</image:caption>`,
+        '    </image:image>'
+      ];
+      return lines.join('\n');
+    })
+    .join('\n');
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    '  <url>',
+    `    <loc>${SITE_URL}</loc>`,
+    `    <lastmod>${lastmod}</lastmod>`,
+    '    <changefreq>monthly</changefreq>',
+    '    <priority>1.0</priority>',
+    imageEntries,
+    '  </url>',
+    '</urlset>',
+    ''
+  ]
+    .filter((line) => line !== '')
+    .join('\n')
+    .concat('\n');
+}
+
+function buildRobots(hiddenIds) {
+  const lines = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin/',
+    'Disallow: /dist/',
+    'Disallow: /public/',
+    'Disallow: /pdfs/',
+    'Disallow: /*.pdf$',
+    'Disallow: /_local/',
+    'Disallow: /.translate-cache.json',
+    ...hiddenIds.map((id) => `Disallow: /images/${id}/`),
+    '',
+    `Sitemap: ${SITE_URL}sitemap.xml`,
+    ''
+  ];
+  return lines.join('\n');
+}
+
+async function main() {
+  const { visible, hidden } = await syncProjectStore();
+  const hiddenIds = hidden.map((p) => p.id);
+  const untracked = untrackHiddenImages(hiddenIds);
+  const manifest = await readJson(MANIFEST_PATH, {});
+  const hiddenManifestKeys = Object.keys(manifest).filter((key) =>
+    hiddenIds.some((id) => key.startsWith(`images/${id}/`))
+  );
+  for (const key of hiddenManifestKeys) delete manifest[key];
+  if (hiddenManifestKeys.length) {
+    await writeIfChanged(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+  }
+  const misc = await readJson(MISC_PATH, []);
+  const profile = await readJson(PROFILE_PATH, { trajectoria: [], registres: [] });
+  const profileIntro = await readText(PROFILE_INTRO_PATH, '');
+  const education = await readText(EDUCATION_PATH, '');
+  const today = new Date().toISOString().slice(0, 10);
+
+  const summaryTexts = new Map();
+  for (const project of visible) {
+    const raw = await readText(path.join(IMAGES_DIR, project.id, 'text.txt'), '');
+    const blocks = parseTextBlocks(raw);
+    const first = blocks[0] || { title: '', subtitle: '', body: '' };
+    const summary = truncate(firstParagraph(first.body), 420);
+    summaryTexts.set(project.id, {
+      title: first.title,
+      subtitle: plainText(first.subtitle),
+      summary
+    });
+  }
+
+  const images = await collectPublicImages(visible, misc, manifest, hiddenIds);
+  const imagesByProject = new Map();
+  for (const project of visible) {
+    const firstSrc = (project.gallery || [])
+      .flatMap((item) => (Array.isArray(item?.src) ? item.src : [item?.src]))
+      .filter(Boolean);
+    const urls = [];
+    for (const src of firstSrc) {
+      const asset = resolveImageAsset(src, manifest);
+      if (!asset) continue;
+      if (hiddenIds.some((id) => asset.startsWith(`images/${id}/`))) continue;
+      if (!(await fileExists(asset))) continue;
+      const url = absoluteUrl(asset);
+      if (!urls.includes(url)) urls.push(url);
+      if (urls.length >= 1) break;
+    }
+    imagesByProject.set(project.id, urls);
+  }
+
+  const metaBlock = buildMetaBlock({
+    projects: visible,
+    profile,
+    imageSets: imagesByProject,
+    summaryTexts
+  });
+  const contentBlock = buildSeoContent({
+    projects: visible,
+    profile,
+    profileIntro,
+    education,
+    misc,
+    summaryTexts
+  });
+
+  let html = await fs.readFile(INDEX_PATH, 'utf8');
+  html = injectBetweenMarkers(html, '<!-- SEO:START', '<!-- SEO:END -->', metaBlock, '    ');
+  html = injectBetweenMarkers(
+    html,
+    '<!-- SEO-CONTENT:START',
+    '<!-- SEO-CONTENT:END -->',
+    contentBlock,
+    '        '
+  );
+  await writeIfChanged(INDEX_PATH, html);
+
+  const sitemap = buildSitemap(images, today);
+  const robots = buildRobots(hiddenIds);
+  await Promise.all([
+    writeIfChanged(path.join(ROOT, 'sitemap.xml'), sitemap),
+    writeIfChanged(path.join(ROOT, 'robots.txt'), robots),
+    writeIfChanged(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemap),
+    writeIfChanged(path.join(PUBLIC_DIR, 'robots.txt'), robots)
+  ]);
+
+  // Validation guards
+  const publishedText = JSON.stringify({ visible, misc });
+  const warnings = [];
+  if (/\.pdf\b/i.test(publishedText)) {
+    warnings.push('A PDF reference was found in projects.json or misc.json.');
+  }
+  const trackedHidden = findTrackedHiddenImages(hiddenIds);
+  if (trackedHidden.length) {
+    warnings.push(
+      `Hidden project images are still tracked by git (${trackedHidden.length} files). Untrack them with: git rm -r --cached images/<hidden-id>`
+    );
+  }
+  if (!(await fileExists(OG_IMAGE_REL))) {
+    warnings.push(`${OG_IMAGE_REL} is missing; og:image would 404.`);
+  }
+
+  console.log(
+    `SEO updated: ${visible.length} public project(s), ${hiddenIds.length} hidden project(s), ${images.length} public image(s).`
+  );
+  console.log(`- index.html (meta, JSON-LD, static summary)`);
+  console.log(`- sitemap.xml + robots.txt (root and public/)`);
+  if (hiddenIds.length) console.log(`- hidden (excluded from all public output): ${hiddenIds.join(', ')}`);
+  if (hiddenManifestKeys.length) {
+    console.log(`- removed ${hiddenManifestKeys.length} hidden image entr(ies) from images-manifest.json`);
+  }
+  for (const pathRemoved of untracked) {
+    console.log(`- untracked hidden images from git index (files kept locally): ${pathRemoved}`);
+  }
+  for (const warning of warnings) console.warn(`WARNING: ${warning}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

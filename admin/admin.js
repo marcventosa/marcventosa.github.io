@@ -1668,6 +1668,22 @@ async function runTranslate() {
   setBusy(false);
 }
 
+async function runSeo() {
+  setBusy(true);
+  status('Refreshing SEO…');
+  try {
+    const r = await api('/admin-api/seo', {});
+    const detail = (r.error || r.output || '').trim().split('\n').filter(Boolean).slice(-2).join(' · ');
+    status(
+      r.code === 0 ? 'SEO refreshed' + (detail ? ': ' + detail : '') : 'SEO failed (code ' + r.code + '): ' + detail,
+      r.code !== 0
+    );
+  } catch (e) {
+    status('SEO failed: ' + e.message, true);
+  }
+  setBusy(false);
+}
+
 async function uploadOne(file) {
   const dataUrl = await readFileAsDataURL(file);
   return api('/admin-api/upload', { projectId: currentId, filename: file.name, dataUrl });
@@ -1892,6 +1908,7 @@ $('#btn-save').addEventListener('click', () => {
   saveAll({ translate: true });
 });
 $('#btn-optimize').addEventListener('click', runOptimize);
+$('#btn-seo').addEventListener('click', runSeo);
 $('#btn-translate').addEventListener('click', runTranslate);
 $('#btn-glossary').addEventListener('click', openGlossary);
 $('#glossary-close').addEventListener('click', closeGlossary);
