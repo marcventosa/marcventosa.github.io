@@ -456,17 +456,6 @@ function initMobileProjectRouter() {
   // project is never closed by scrolling: the user can hesitate, peek at the
   // menu and come back. Only the menu-only UI (language switch) toggles once
   // the landing is essentially at the top.
-  // A project occupies exactly one screen. Its top (aligned under the landing)
-  // is the maximum scroll position: swiping down inside the project must not
-  // scroll further (only scrolling back up to the landing is allowed).
-  const clampProjectScroll = () => {
-    if (!isMobile() || isProfileOpen() || !activeSectionId) return;
-    const maxY = landingSection.offsetHeight;
-    if (window.scrollY > maxY + 0.5) {
-      scrollImmediate(maxY);
-    }
-  };
-
   const syncLandingFromScroll = () => {
     if (!isMobile() || isProfileOpen() || !activeSectionId) return;
     // Only switch the menu UI when the user is really at the top. Using a
@@ -492,7 +481,6 @@ function initMobileProjectRouter() {
     'scroll',
     () => {
       if (!isMobile()) return;
-      clampProjectScroll();
       syncLandingFromScroll();
       scheduleSurfaceSync();
     },
