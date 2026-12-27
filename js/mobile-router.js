@@ -403,12 +403,19 @@ function initMobileProjectRouter() {
   // the landing is essentially at the top.
   const syncLandingFromScroll = () => {
     if (!isMobile() || isProfileOpen() || !activeSectionId) return;
-    const landingHeight = landingSection.offsetHeight || window.innerHeight;
-    const atLanding = window.scrollY <= landingHeight * 0.15;
+    const visibleHeight =
+      (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const atLanding = window.scrollY <= visibleHeight * 0.15;
     if (atLanding === landingMode) return;
     landingMode = atLanding;
     document.body.classList.toggle('mobile-project-view', !atLanding);
-    if (atLanding) showSlitscan();
+    if (atLanding) {
+      showSlitscan();
+      // The landing switches back to 100dvh in this state. Snap to the top so
+      // the active project (including its running-head title) never peeks at
+      // the bottom edge of the viewport on iOS Safari.
+      scrollImmediate(0);
+    }
   };
 
   window.addEventListener(

@@ -87,10 +87,13 @@
     background-color: #fff;
   }
 
-  /* While a project/misc section is open, keep a stable lvh flow height so
-     collapsing/expanding Safari toolbars never shifts the project top and
-     exposes a white strip above a negative slide. */
-  body.has-mobile-section .landing-section {
+  /* While the user is actually inside a project/misc section, keep a stable
+     lvh flow height so collapsing/expanding Safari toolbars never shifts the
+     project top and exposes a white strip above a negative slide. Once the
+     landing menu is active again, fall back to the dynamic viewport height so
+     the landing fills exactly the visible screen and no project heading peeks
+     at the bottom. */
+  body.has-mobile-section.mobile-project-view .landing-section {
     height: 100vh;
     height: 100lvh;
     min-height: 100lvh;
