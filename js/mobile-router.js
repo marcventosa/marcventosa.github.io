@@ -90,6 +90,18 @@ function initMobileProjectRouter() {
   const allHideable = () =>
     document.querySelectorAll('.project-section, #misc-section, #profile');
 
+  const profilePanel = document.getElementById('profile');
+  if (profilePanel) {
+    profilePanel.addEventListener(
+      'scroll',
+      () => {
+        if (!document.body.classList.contains('mobile-profile-open')) return;
+        document.body.classList.toggle('mobile-profile-scrolled', profilePanel.scrollTop > 8);
+      },
+      { passive: true }
+    );
+  }
+
   const projectLinks = () =>
     landingNav.querySelectorAll('.landing-nav-links .landing-nav-link');
 
@@ -281,9 +293,11 @@ function initMobileProjectRouter() {
 
     hideSlitscan();
     resetPageScroll();
+    document.body.classList.remove('mobile-profile-scrolled');
 
     const target = document.getElementById('profile');
     if (target) {
+      target.scrollTop = 0;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => target.classList.add('profile-fade-in'));
       });
@@ -306,7 +320,11 @@ function initMobileProjectRouter() {
 
     setTimeout(() => {
       if (!document.body.classList.contains('mobile-profile-open')) return;
-      document.body.classList.remove('mobile-profile-open', 'mobile-project-view');
+      document.body.classList.remove(
+        'mobile-profile-open',
+        'mobile-project-view',
+        'mobile-profile-scrolled'
+      );
       activeSectionId = null;
       landingMode = true;
       setHasSection(false);

@@ -223,7 +223,7 @@
     min-height: 0 !important;
     margin: 0 !important;
     padding: calc(min(60vw, 350px) - 2rem + env(safe-area-inset-top, 0px))
-      var(--mobile-gutter) calc(3rem + env(safe-area-inset-bottom, 0px)) !important;
+      var(--mobile-gutter) calc(7rem + env(safe-area-inset-bottom, 0px)) !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -253,6 +253,40 @@
     background: transparent;
   }
 
+  /* Once the profile content scrolls, mask the area behind the pinned name so
+     text never passes visibly through it. At scroll top this mask is absent,
+     keeping the photo visible behind the yellow name. */
+  body.mobile-profile-open.mobile-profile-scrolled #landing-nav::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(1.25rem + env(safe-area-inset-top, 0px) + 4.9rem);
+    background: linear-gradient(#fff 0%, #fff calc(100% - 16px), rgba(255, 255, 255, 0) 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Soft bottom mask behind the fixed language switch, so scrolled profile
+     rows/accordions fade out cleanly instead of overlapping CAT/EN. */
+  body.mobile-profile-open #landing-nav::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(6rem + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(
+      to top,
+      #fff 0%,
+      #fff 55%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    pointer-events: none;
+    z-index: -1;
+  }
+
   body.mobile-profile-open #slitscan-overlay-text {
     opacity: 0 !important;
     transition: opacity 0.4s ease;
@@ -276,11 +310,11 @@
      above it (z-index 11/12) and turns yellow while the profile is open. */
   body.mobile-profile-open .profile-image {
     position: absolute !important;
-    top: -4rem !important;
-    left: -10vw !important;
+    top: calc(-4rem - env(safe-area-inset-top, 0px)) !important;
+    left: calc(-10vw - env(safe-area-inset-left, 0px)) !important;
     right: auto !important;
     display: block !important;
-    width: min(80vw, 460px) !important;
+    width: min(86vw, 500px) !important;
     max-width: none !important;
     height: auto !important;
     max-height: none !important;
@@ -947,7 +981,7 @@
     padding-left: 0 !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 1.5rem !important;
+    gap: 1.2rem !important;
   }
 
   .profile-content-column:first-child {

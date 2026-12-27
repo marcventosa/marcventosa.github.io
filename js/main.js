@@ -636,6 +636,30 @@ if (profileImage) profileImage.addEventListener('load', alignProfileLeftColumn);
 });
 
 ////////////// Smooth accordion (trajectory / registers) — one open at a time
+const settleAccordionBody = (body, finish) => {
+  if (body._accordionCleanup) body._accordionCleanup();
+  let done = false;
+  const complete = () => {
+    if (done) return;
+    done = true;
+    body.removeEventListener('transitionend', onEnd);
+    clearTimeout(timer);
+    body._accordionCleanup = null;
+    finish();
+  };
+  const onEnd = (ev) => {
+    if (ev.target !== body || ev.propertyName !== 'max-height') return;
+    complete();
+  };
+  const timer = setTimeout(complete, 380);
+  body.addEventListener('transitionend', onEnd);
+  body._accordionCleanup = () => {
+    done = true;
+    body.removeEventListener('transitionend', onEnd);
+    clearTimeout(timer);
+  };
+};
+
 const collapseDetails = (details) => {
   const body = details.querySelector('.accordion-body');
   if (!body) {
@@ -646,13 +670,10 @@ const collapseDetails = (details) => {
   requestAnimationFrame(() => {
     body.style.maxHeight = '0px';
   });
-  const onEnd = (ev) => {
-    if (ev.propertyName !== 'max-height') return;
-    body.removeEventListener('transitionend', onEnd);
+  settleAccordionBody(body, () => {
     details.open = false;
     body.style.maxHeight = '';
-  };
-  body.addEventListener('transitionend', onEnd);
+  });
 };
 
 const expandDetails = (details) => {
@@ -666,12 +687,9 @@ const expandDetails = (details) => {
   requestAnimationFrame(() => {
     body.style.maxHeight = body.scrollHeight + 'px';
   });
-  const onEnd = (ev) => {
-    if (ev.propertyName !== 'max-height') return;
-    body.removeEventListener('transitionend', onEnd);
+  settleAccordionBody(body, () => {
     body.style.maxHeight = '';
-  };
-  body.addEventListener('transitionend', onEnd);
+  });
 };
 
 document.querySelectorAll('.profile-accordion').forEach((details) => {

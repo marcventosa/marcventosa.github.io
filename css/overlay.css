@@ -55,9 +55,21 @@ body.overlay-mode #misc-section.open {
   pointer-events: auto;
 }
 
-/* Profile content can be long, so it scrolls; projects + misc stay fixed to viewport */
+/* Profile content can be long, so it scrolls; projects + misc stay fixed to viewport.
+   Auto vertical margins center it when it fits and collapse to 0 when the
+   accordions grow, so content starts at the top padding and never clips above
+   the viewport or presses against the top/bottom edges. */
 body.overlay-mode #profile {
   overflow-y: auto !important;
+  align-items: flex-start !important;
+  padding-top: 6rem !important;
+  padding-bottom: 6rem !important;
+  box-sizing: border-box !important;
+}
+
+body.overlay-mode #profile .profile-content {
+  margin-top: auto !important;
+  margin-bottom: auto !important;
 }
 
 /* Neutralize desktop scroll-snap so the landing is the only "page" */
