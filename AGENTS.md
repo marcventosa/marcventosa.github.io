@@ -9,6 +9,13 @@ pedres hi ha al camí.
 > SEO/indexació: implementat el 27/12/2026 per ordre expressa de l'autor
 > (vegeu `NEXT-STEPS.md`). Només s'indexa la landing; PDFs i projectes `hidden`
 > queden fora de GitHub/GitHub Pages i de l'indexació.
+>
+> Mòbil / iOS Safari: hi ha la skill global `web-design`
+> (`~/.config/opencode/skills/web-design/SKILL.md`) amb totes les regles après
+> (viewport full-screen, overlay 100dvh, any+idioma fixed, projectes d'una
+> pantalla, textos sense scroll intern, slitscan, refresh). Llegir-la abans de
+> tocar `css/mobile.css`, `js/mobile-router.js`, `js/project-loader.js` o
+> `js/cargo-slitscan-enhanced.js`.
 
 > Les regles globals (`C:\Users\marcv\AGENTS.md`: seguretat, estil, testing,
 > ús dels MCP, etc.) **segueixen aplicant**. Aquest fitxer només afegeix el
@@ -121,6 +128,16 @@ Punt de tall: **768 px** (`window.innerWidth > 768` = escriptori).
   tornar a tocar el nom el tanca.
 - IntersectionObserver retorna a la landing quan `#home` torna a estar sencer.
 - En canviar d'idioma elimina les seccions de projecte perquè es reconstruiran.
+- **Comportament final (27/12/2026)**: landing full-screen (`--mobile-vh` estable
+  calculat amb `screen` a iOS); `#slitscan-overlay` sempre a `100dvh`; any
+  `#data-principal` i `.lang-toggle` en `position: fixed` junts a baix-esquerra
+  (amagats amb `body.mobile-project-view`); cada projecte fa exactament `100dvh`
+  (sense scroll avall ni clamp JS); el mode landing s'activa només a
+  `scrollY <= 6` (sense snap); en mode landing el projecte actiu queda
+  `visibility: hidden`; el refresc restaura el landing net
+  (`history.scrollRestoration = 'manual'` + `resetPageScroll()`); textos de
+  projecte complets dins el viewport sense scroll intern. Detalls a la skill
+  `web-design`.
 
 ---
 
@@ -464,6 +481,14 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
   `_local/hidden-projects.json` i les seves imatges desindexades de git
   (segueixen en local, gitignored). `admin/` i `dist/` amb `noindex` i
   bloquejats a robots. Detalls i pendents (Search Console) a `NEXT-STEPS.md`.
+- **Mòbil iOS consolidat (2026-12-27)**: shell landing + projecte d'una
+  pantalla; overlay `100dvh`; any i selector d'idioma `fixed` a baix-esquerra;
+  sense snap ni clamp JS; textos de projecte sencers sense scroll intern;
+  slitscan amb tap suau, drag vertical i scroll amb desplaçament horitzontal +
+  deformació lleugera; refresc dins projecte torna al landing net; imatge del
+  perfil a la cantonada superior esquerra (absolute, rotada -4°, darrere del
+  nom groc); tancar la bio sempre torna al landing. Regles completes a la
+  skill global `web-design`.
 - HEAD anterior: `b839dbf` *feat: negative image slides with unified black scene*,
   que inclou la correcció de traduccions, `css/negative.css`, el sincronisme
   `public/projects.json` i el projecte `ZIG-ZAM`.

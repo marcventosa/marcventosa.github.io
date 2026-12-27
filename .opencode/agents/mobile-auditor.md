@@ -31,7 +31,7 @@ Prova o raona com es comporta a com a mínim aquests perfils:
 ## Fluxos a comprovar
 - Landing: nom, menú de projectes, any, selector d'idioma, slitscan.
 - Obrir un projecte des del menú: scroll fins a la secció, capçalera gran del projecte, imatge, text revelat, diapositives negatives, navegació per swipe/tap.
-- Pujar cap amunt amb scroll: el menú reapareix però el projecte queda viu a sota (l'usuari pot dubtar i tornar a baixar).
+- Pujar cap amunt amb scroll: el menú reapareix net (sense títol del projecte ni franges negres) i el projecte queda viu a sota. Dins del projecte no s'ha de poder fer scroll més avall del seu top; els textos han de cabre sencers sense scroll intern; l'any i el selector d'idioma han de quedar fixos junts a baix-esquerra; refrescar dins un projecte ha de tornar al landing ben col·locat; la imatge del perfil mòbil ha d'ocupar la cantonada superior esquerra darrere del nom groc; tancar la bio ha de tornar sempre al landing.
 - Misc (`:~}`), perfil (overlay), canvi d'idioma CAT/EN, imatges retallades de ZIG-ZAM, PDF derivats.
 - Botó enrere del navegador, `Escape`, estats de `history`.
 

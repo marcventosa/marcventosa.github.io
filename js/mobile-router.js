@@ -280,6 +280,7 @@ function initMobileProjectRouter() {
     });
 
     hideSlitscan();
+    resetPageScroll();
 
     const target = document.getElementById('profile');
     if (target) {
@@ -287,7 +288,12 @@ function initMobileProjectRouter() {
         requestAnimationFrame(() => target.classList.add('profile-fade-in'));
       });
     }
-    if (push) pushSection('profile');
+    if (push) {
+      // If a project was open, neutralise its history entry so closing the
+      // bio always returns to the landing, never back into the project.
+      if (history.state && history.state.mobileSection) setHistory(null);
+      pushSection('profile');
+    }
   };
 
   const closeProfile = ({ fromHistory = false } = {}) => {
@@ -313,6 +319,8 @@ function initMobileProjectRouter() {
       setActiveLink(null);
       setNegativeSurface(false);
       showSlitscan();
+      resetPageScroll();
+      requestAnimationFrame(resetPageScroll);
       setHistory(null);
     }, 600);
   };
@@ -411,14 +419,10 @@ function initMobileProjectRouter() {
     }
 
     if (isProfileOpen()) {
-      if (!section) {
-        closeProfile({ fromHistory: true });
-        return;
-      }
-      document.body.classList.remove('mobile-profile-open');
-      const profile = document.getElementById('profile');
-      if (profile) profile.classList.remove('profile-fade-in');
-      hideSections();
+      // Closing the bio always lands on the landing, even if a project was
+      // open before opening the profile.
+      closeProfile({ fromHistory: true });
+      return;
     }
 
     if (section) {

@@ -14,8 +14,7 @@ Ets un especialista en compatibilitat **iOS Safari / WebKit** per al portfoli de
 - El lloc té `viewport-fit=cover` i `theme-color` dinàmic.
 - Les diapositives **negatives** han de pintar de negre (amb gra fi) tota la pantalla, incloent les franges de la barra d'estat (hora/bateria) i la zona del home indicator, i també durant el rubber-band/overscroll.
 - L'usuari ha reportat diverses vegades que a l'**iPhone 13 Pro** (390×844 lògics) queden **dues franges blanques** a dalt i a baix en els negatius. Investigua per què les solucions actuals (`html/body.mobile-negative-active`, `body::before` fix, `color-scheme: dark`, `theme-color`, `min-height: 100lvh+1px`, `overscroll-behavior-y: none`) podrien fallar en WebKit real i proposa una solució robusta i concreta.
-- La landing queda a dalt del flux; els projectes/misc es mostren a sota i l'usuari pot pujar/baixar lliurement. El projecte no s'ha de tancar només fent scroll; només amb enrere/Escape.
-- Els textos revelats sobre imatge han d'alinear-se amb el títol gran (marges de 12 px).
+- La landing queda full-screen a dalt; els projectes/misc fan exactament un viewport (`100dvh`) a sota. Un cop dins del projecte només es pot pujar cap al landing (no hi ha scroll avall extra); el projecte no es tanca només fent scroll; només amb enrere/Escape. L'overlay del landing ha de quedar a `100dvh` (no estirar-lo a `100lvh`), i l'any + selector d'idioma van `fixed` junts a baix-esquerra. Els textos revelats sobre imatge han d'alinear-se amb el títol gran (marges de 12 px) i cabre sencers sense scroll intern. Refrescar dins un projecte ha de tornar net al landing. Consulta la skill global `web-design` per a les regles completes.
 
 ## Què has de revisar
 - Comportament de `100dvh`, `100svh`, `100lvh`, `env(safe-area-inset-top/bottom)` i del viewport visual en Safari amb barra d'adreces col·lapsable.

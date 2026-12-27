@@ -271,15 +271,18 @@
     pointer-events: auto !important;
   }
 
-  /* Profile photo: mirror the desktop treatment, where the photo hangs off the
-     viewport edge (to the left on desktop). On mobile it bleeds off the TOP and
-     LEFT edges. It sits behind the pinned name, which stays readable over it. */
+  /* Profile photo: pinned to the top-left corner, bleeding off the TOP and
+     LEFT edges and overlapping the whole pinned name area. The name link sits
+     above it (z-index 11/12) and turns yellow while the profile is open. */
   body.mobile-profile-open .profile-image {
     position: absolute !important;
     top: -4rem !important;
     left: -10vw !important;
     right: auto !important;
-    max-width: min(80vw, 460px) !important;
+    display: block !important;
+    width: min(80vw, 460px) !important;
+    max-width: none !important;
+    height: auto !important;
     max-height: none !important;
     margin: 0 !important;
     transform: rotate(-4deg);
