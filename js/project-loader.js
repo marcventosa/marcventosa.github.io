@@ -775,36 +775,22 @@ function attachGalleryNavigation(section, gallery) {
     return slide.classList.contains(REVEAL_CLASS);
   }
 
-  // Keep long overlaid copy below the fixed project bar; if it still does not
-  // fit, it becomes a scrollable block instead of overlapping the top bar.
+  // Offsets are now computed with CSS inside the fixed one-viewport project
+  // slide; clean up legacy inner-scroll state if present.
   function fitMobileCopy(slide) {
     if (!slide) return;
     const copy = slide.querySelector('.gallery-side-copy');
     if (!copy) return;
     copy.style.removeProperty('--copy-max-height');
     copy.classList.remove('copy-scroll');
-    if (!isCompact()) return;
-
-    const rect = copy.getBoundingClientRect();
-    if (!rect.height) return;
-    const section = slide.closest('.project-section, #misc-section');
-    const heading = section ? section.querySelector('.mobile-section-heading') : null;
-    const headingBottom = heading ? heading.getBoundingClientRect().bottom : 0;
-    const limit = Math.max(74, headingBottom + 12);
-    if (rect.top < limit) {
-      copy.style.setProperty(
-        '--copy-max-height',
-        `${Math.max(160, Math.floor(rect.bottom - limit))}px`
-      );
-      copy.classList.add('copy-scroll');
-    }
+    copy.classList.remove('copy-flow');
   }
 
   function clearMobileCopy(slide) {
     if (!slide) return;
     slide.querySelectorAll('.gallery-side-copy').forEach((copy) => {
       copy.style.removeProperty('--copy-max-height');
-      copy.classList.remove('copy-scroll');
+      copy.classList.remove('copy-scroll', 'copy-flow');
     });
   }
 
@@ -905,7 +891,7 @@ function attachGalleryNavigation(section, gallery) {
     // On mobile, only a scrollable long-copy block catches taps (so the user
     // can scroll/select inside it). Normal revealed copy still advances.
     if (isCompact()) {
-      if (event.target.closest && event.target.closest('.gallery-side-copy.copy-scroll')) return;
+      if (event.target.closest && event.target.closest('.gallery-side-copy.copy-flow')) return;
       if (suppressNextClick) {
         suppressNextClick = false;
         clearTimeout(suppressClickTimer);
@@ -960,7 +946,7 @@ function attachGalleryNavigation(section, gallery) {
     touchIntent = null;
     touchInCopy = !!(
       event.target.closest &&
-      event.target.closest('.gallery-side-copy.copy-scroll')
+      event.target.closest('.gallery-side-copy.copy-flow')
     );
   }, { passive: true });
 

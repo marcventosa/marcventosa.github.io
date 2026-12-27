@@ -114,10 +114,25 @@ function initMobileProjectRouter() {
   const isIOSDevice =
     /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let stableMobileHeight = 0;
+  let stableOrientation = null;
+  const isPortrait = () => window.matchMedia('(orientation: portrait)').matches;
   const syncMobileViewportHeight = () => {
     if (!isMobile()) {
       document.documentElement.style.removeProperty('--mobile-vh');
       landingSection.style.removeProperty('min-height');
+      stableMobileHeight = 0;
+      stableOrientation = null;
+      return;
+    }
+    const portrait = isPortrait();
+    // iOS: compute once per orientation and reuse it. Recomputing on every
+    // visualViewport/toolbar animation changed the menu height by a few px and
+    // made the nav titles and language label drift while scrolling.
+    if (isIOSDevice && stableMobileHeight && portrait === stableOrientation) {
+      const px = `${stableMobileHeight}px`;
+      document.documentElement.style.setProperty('--mobile-vh', px);
+      landingSection.style.minHeight = px;
       return;
     }
     const vv = window.visualViewport;
@@ -126,7 +141,6 @@ function initMobileProjectRouter() {
       // iOS Safari (full-screen) paints content behind the bottom URL bar but
       // viewport units can report a shorter height. Use the physical screen
       // height in the current orientation so the white landing covers it all.
-      const portrait = window.matchMedia('(orientation: portrait)').matches;
       const screenSW = window.screen.width || 0;
       const screenSH = window.screen.height || 0;
       const screenFull = portrait
@@ -135,7 +149,9 @@ function initMobileProjectRouter() {
       if (screenFull > 0) height = Math.max(height, screenFull);
     }
     if (height > 0) {
-      const px = `${Math.round(height)}px`;
+      stableMobileHeight = Math.round(height);
+      stableOrientation = portrait;
+      const px = `${stableMobileHeight}px`;
       document.documentElement.style.setProperty('--mobile-vh', px);
       // Inline guard: even if Safari reports a shorter viewport than what it
       // paints behind the bottom bar, the landing section covers the screen.
@@ -440,6 +456,17 @@ function initMobileProjectRouter() {
   // project is never closed by scrolling: the user can hesitate, peek at the
   // menu and come back. Only the menu-only UI (language switch) toggles once
   // the landing is essentially at the top.
+  // A project occupies exactly one screen. Its top (aligned under the landing)
+  // is the maximum scroll position: swiping down inside the project must not
+  // scroll further (only scrolling back up to the landing is allowed).
+  const clampProjectScroll = () => {
+    if (!isMobile() || isProfileOpen() || !activeSectionId) return;
+    const maxY = landingSection.offsetHeight;
+    if (window.scrollY > maxY + 0.5) {
+      scrollImmediate(maxY);
+    }
+  };
+
   const syncLandingFromScroll = () => {
     if (!isMobile() || isProfileOpen() || !activeSectionId) return;
     // Only switch the menu UI when the user is really at the top. Using a
@@ -465,6 +492,7 @@ function initMobileProjectRouter() {
     'scroll',
     () => {
       if (!isMobile()) return;
+      clampProjectScroll();
       syncLandingFromScroll();
       scheduleSurfaceSync();
     },

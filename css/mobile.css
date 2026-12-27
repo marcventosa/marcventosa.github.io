@@ -157,10 +157,10 @@
   }
 
   .lang-toggle {
-    position: fixed;
+    /* Positioned in the page flow (like the landing texts) instead of
+       `fixed`, so iOS Safari cannot shift it while the bottom bar animates. */
+    position: absolute;
     bottom: auto;
-    /* Top-anchored to the stable full-screen height so it stays glued to the
-       year/date and doesn't drift when Safari's bottom bar animates. */
     top: calc(
       max(100lvh, var(--mobile-vh, 0px)) - 4.25rem - env(safe-area-inset-bottom, 0px) - 3.4vw
     );
@@ -174,6 +174,12 @@
     min-height: 0 !important;
     min-width: 0 !important;
     padding: 0 0.75rem 0 0;
+  }
+
+  body.mobile-profile-open .lang-toggle {
+    position: fixed;
+    top: auto;
+    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* Auxiliary texts fade in when the landing returns into view. */
@@ -405,15 +411,14 @@
 
   .project-section {
     width: 100vw !important;
-    height: auto !important;
-    min-height: 100vh !important;
-    min-height: calc(100dvh + 1px) !important;
-    /* iOS: 100dvh can be shorter than the real on-screen viewport depending
-       on Safari's toolbar state; then the page cannot scroll far enough to
-       hide the white landing above the project. lvh is the largest viewport
-       height, guaranteeing the section always covers a full screen. */
-    min-height: calc(100lvh + 1px) !important;
-    overflow: visible !important;
+    /* Each project is exactly one full screen: once its top is aligned with
+       the viewport, the page cannot scroll further down inside it. */
+    height: 100vh !important;
+    height: 100lvh !important;
+    height: max(100lvh, var(--mobile-vh, 0px)) !important;
+    min-height: 0 !important;
+    max-height: max(100lvh, var(--mobile-vh, 0px)) !important;
+    overflow: hidden !important;
     margin: 0 !important;
     /* Reserve the top band for the big running-head title and the bottom
        safe area for the home indicator. */
@@ -430,10 +435,10 @@
   #misc-section {
     width: 100vw !important;
     height: 100vh !important;
-    height: 100dvh !important;
-    min-height: 100vh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: 100lvh !important;
+    height: max(100lvh, var(--mobile-vh, 0px)) !important;
+    min-height: 0 !important;
+    max-height: max(100lvh, var(--mobile-vh, 0px)) !important;
     margin: 0 !important;
     padding: calc(3.8rem + env(safe-area-inset-top, 0px)) 0
       calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
@@ -531,6 +536,21 @@
     margin: 0 auto;
   }
 
+  /* Because a project is fixed to one screen, keep every project image inside
+     the available area (between the heading band and bottom safe area). */
+  .project-gallery .gallery-slide img.project-image {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(
+      max(100lvh, var(--mobile-vh, 0px)) - 3.6rem - 2rem -
+        env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 0.5rem
+    ) !important;
+    object-fit: contain !important;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
   .gallery-figure {
     width: 100%;
     max-width: 100%;
@@ -577,6 +597,45 @@
     overflow: visible !important;
     min-height: 0 !important;
     display: flex !important;
+  }
+
+  /* Text slides: fill the available screen area between the heading band and
+     the bottom safe area, so overlaid copy is anchored to the viewport bottom
+     (not to the image bottom) and the whole text fits without any scroll. */
+  .project-gallery:has(.gallery-slide.active .gallery-side-copy) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .project-gallery:has(.gallery-slide.active .gallery-side-copy) .gallery-slide.active {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .project-gallery:has(.gallery-slide.active .gallery-side-copy) .gallery-slide--portrait .gallery-slide-content {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  .project-gallery:has(.gallery-slide.active .gallery-side-copy) .gallery-slide--portrait .gallery-slide-media {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .project-gallery:has(.gallery-slide.active .gallery-side-copy) .gallery-slide--portrait .gallery-slide-media .project-image {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
   }
 
   /* Portrait slides: shown entirely (no crop). Any text is overlaid on the
@@ -668,15 +727,24 @@
     pointer-events: auto;
   }
 
-  /* Only for unusually long copy: keep it under the back bar and let it
-     scroll, instead of growing above the viewport. */
-  .gallery-slide--portrait .gallery-side-copy.copy-scroll {
-    justify-content: flex-start !important;
-    max-height: var(--copy-max-height, 70vh) !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
+  /* Long copy must stay fully visible inside the one-viewport project slide:
+     no inner scroll, no extra page height. */
+  .gallery-slide--portrait .gallery-side-copy.copy-scroll,
+  .gallery-slide--portrait .gallery-side-copy.copy-flow {
+    position: absolute !important;
+    left: 0 !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: auto;
+    justify-content: flex-end !important;
+    padding: 12px 0 !important;
   }
 
   /* Typography for the overlaid copy: larger editorial scale, ragged-right,
