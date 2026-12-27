@@ -87,6 +87,7 @@
        at the bottom. max(100lvh, visualViewport) covers the whole screen. */
     height: 100vh;
     height: 100dvh;
+    height: 100lvh;
     height: max(100lvh, var(--mobile-vh, 0px));
     min-height: max(100lvh, var(--mobile-vh, 0px));
     /* Explicit white so the landing stays white even while the root is
@@ -107,6 +108,7 @@
   #slitscan-overlay {
     height: 100vh;
     height: 100dvh;
+    height: 100lvh;
     height: max(100lvh, var(--mobile-vh, 0px));
     padding-top: 0;
   }

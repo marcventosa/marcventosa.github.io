@@ -422,19 +422,15 @@ function initMobileProjectRouter() {
   // the landing is essentially at the top.
   const syncLandingFromScroll = () => {
     if (!isMobile() || isProfileOpen() || !activeSectionId) return;
-    const visibleHeight =
-      (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-    const atLanding = window.scrollY <= visibleHeight * 0.15;
+    // Only switch the menu UI when the user is really at the top. Using a
+    // percentage threshold + programmatic snap fought Safari's native scroll
+    // and exposed the project section below the landing.
+    const atLanding = window.scrollY <= 6;
     if (atLanding === landingMode) return;
     landingMode = atLanding;
     document.body.classList.toggle('mobile-project-view', !atLanding);
     if (atLanding) {
       showSlitscan();
-      // Snap to the top so the active project (including its running-head
-      // title) never peeks at the bottom edge of the viewport on iOS Safari.
-      scrollImmediate(0);
-      // Safari can throttle/queue rAF while the snap settles; make sure the
-      // slitscan loop is alive again on the next frames.
       requestAnimationFrame(() => {
         syncMobileViewportHeight();
         showSlitscan();

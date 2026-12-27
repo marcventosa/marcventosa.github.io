@@ -41,6 +41,10 @@ class CargoSlitScan {
     this.mouseInfluence = 0;
     this.mouseLerp = 0.5; // For smooth lerped mouse offset (centered)
     this.scrollProgress = 1;
+    // Touch/tap interaction (mobile): a tap fires a decaying wiggle pulse.
+    this.tapPulse = 0;
+    this.tapDirection = 1;
+    this.lastRenderTime = 0;
     
     // Performance optimizations: cap phones at 30fps (desktop keeps every frame)
     this.lastFrameTime = 0;
@@ -159,6 +163,28 @@ class CargoSlitScan {
       this.removeMouseListener = () => document.removeEventListener('mousemove', handleMouseMove);
     }
     
+    // Mobile tap interaction: taps on the landing (not on nav links/buttons)
+    // send a directional ripple through the slitscan. Ignore if the landing is
+    // scrolled out of view so project taps don't affect the hidden canvas.
+    const handlePointerDown = (e) => {
+      if (!this.isMobile || !this.isVisible) return;
+      if (e.target && typeof e.target.closest === 'function' && e.target.closest('a, button')) {
+        return;
+      }
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (e.clientY < rect.top || e.clientY > rect.bottom) return;
+      const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      this.mouseX = x;
+      this.tapDirection = x < 0.5 ? -1 : 1;
+      this.tapPulse = 1;
+    };
+    this.config.container.addEventListener('pointerdown', handlePointerDown, {
+      passive: true
+    });
+    this.removeTouchListener = () =>
+      this.config.container.removeEventListener('pointerdown', handlePointerDown);
+
     // Scroll interaction following Cargo.site patterns
     if (this.config.scroll_interaction) {
       const handleScroll = () => {
@@ -281,6 +307,13 @@ class CargoSlitScan {
     
     // Update time for animations
     this.time = currentTime * 0.001; // Convert to seconds
+    const dt = this.lastRenderTime
+      ? Math.min(0.1, Math.max(0, this.time - this.lastRenderTime))
+      : 0;
+    this.lastRenderTime = this.time;
+    if (this.tapPulse > 0) {
+      this.tapPulse = Math.max(0, this.tapPulse - dt * 1.7);
+    }
     
     // Calculate scan parameters with authentic Cargo.site formulas
     const scanSpeed = this.config.target_speed * 0.01;
@@ -291,9 +324,13 @@ class CargoSlitScan {
     this.mouseLerp += (this.mouseX - this.mouseLerp) * 0.08; // Lower = smoother
     // MouseWiggle is now much more pronounced
     const mouseWiggle = this.config.mouse_interaction ? (this.mouseLerp - 0.5) * this.config.width * 0.45 : 0; // 0.45 = violence factor
+    // Touch/tap pulse: directional wiggle that eases back to the base state.
+    const tapWiggle = this.tapPulse > 0
+      ? this.tapPulse * this.tapPulse * this.tapDirection * this.config.width * 0.18
+      : 0;
     const scrollWiggle = this.config.scroll_interaction ? this.scrollProgress * this.config.wiggle * 0.5 : 0;
     // Enhanced wave effect calculation
-    const totalWiggle = this.config.wiggle + mouseWiggle + scrollWiggle;
+    const totalWiggle = this.config.wiggle + mouseWiggle + tapWiggle + scrollWiggle;
     // Render slitscan effect with authentic Cargo.site algorithm
     if (this.config.orientation === 'horizontal') {
       this.renderHorizontalSlitscan(scanOffset, totalWiggle);
@@ -441,6 +478,7 @@ class CargoSlitScan {
     
     // Remove event listeners
     if (this.removeMouseListener) this.removeMouseListener();
+    if (this.removeTouchListener) this.removeTouchListener();
     if (this.removeScrollListener) this.removeScrollListener();
     if (this.removeResizeListener) this.removeResizeListener();
     if (this.removeVisibilityListener) this.removeVisibilityListener();
