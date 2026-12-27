@@ -105,11 +105,12 @@
     min-height: max(100lvh, var(--mobile-vh, 0px));
   }
 
+  /* Keep the menu anchored to the dynamic (visible) viewport, exactly as on
+     first load; only the white landing surface below is stretched to the full
+     iOS screen so the project section starts below the URL bar. */
   #slitscan-overlay {
     height: 100vh;
     height: 100dvh;
-    height: 100lvh;
-    height: max(100lvh, var(--mobile-vh, 0px));
     padding-top: 0;
   }
 

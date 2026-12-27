@@ -111,13 +111,28 @@ function initMobileProjectRouter() {
 
   // Keep the mobile full-screen height variable in sync with Safari's dynamic
   // viewport (toolbar/URL bar overlays), without ever shrinking below lvh.
+  const isIOSDevice =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const syncMobileViewportHeight = () => {
     if (!isMobile()) {
       document.documentElement.style.removeProperty('--mobile-vh');
       return;
     }
     const vv = window.visualViewport;
-    const height = Math.max(window.innerHeight || 0, vv ? vv.height || 0 : 0);
+    let height = Math.max(window.innerHeight || 0, vv ? vv.height || 0 : 0);
+    if (isIOSDevice && window.screen) {
+      // iOS Safari (full-screen) paints content behind the bottom URL bar but
+      // viewport units can report a shorter height. Use the physical screen
+      // height in the current orientation so the white landing covers it all.
+      const portrait = window.matchMedia('(orientation: portrait)').matches;
+      const screenSW = window.screen.width || 0;
+      const screenSH = window.screen.height || 0;
+      const screenFull = portrait
+        ? Math.max(screenSW, screenSH)
+        : Math.min(screenSW, screenSH);
+      if (screenFull > 0) height = Math.max(height, screenFull);
+    }
     if (height > 0) {
       document.documentElement.style.setProperty('--mobile-vh', `${Math.round(height)}px`);
     }
