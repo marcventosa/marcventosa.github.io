@@ -361,9 +361,13 @@ class CargoSlitScan {
       this.scrollProgress += (this.scrollTarget - this.scrollProgress) * ease(6);
     }
     
-    // Calculate scan parameters with authentic Cargo.site formulas
+    // Calculate scan parameters with authentic Cargo.site formulas.
+    // Mobile scroll makes the scan travel left/right (advancing the wave phase
+    // + a small horizontal translation) while only lightly deforming it.
+    const scrollTravel = this.scrollLerp * 2.4;
     const scanSpeed = this.config.target_speed * 0.01;
-    const scanOffset = this.time * scanSpeed;
+    const scanOffset = this.time * scanSpeed + scrollTravel;
+    const scrollPanX = this.scrollLerp * this.config.width * 0.065;
     
     // Mouse and scroll influences (improved for more violent and smooth effect)
     // Lerp mouseX for smoothness
@@ -375,7 +379,8 @@ class CargoSlitScan {
       ? this.tapPulse * this.tapPulse * this.tapDirection * this.config.width * 0.11
       : 0;
     const dragWiggle = this.dragLerp * this.config.width * 0.18;
-    const scrollReactWiggle = this.scrollLerp * this.config.width * 0.16;
+    // Scroll: mostly travel (above), only a slight deformation ripple.
+    const scrollReactWiggle = this.scrollLerp * this.config.width * 0.035;
     const scrollWiggle = this.config.scroll_interaction ? this.scrollProgress * this.config.wiggle * 0.5 : 0;
     // Enhanced wave effect calculation
     const totalWiggle =
@@ -384,7 +389,7 @@ class CargoSlitScan {
     if (this.config.orientation === 'horizontal') {
       this.renderHorizontalSlitscan(scanOffset, totalWiggle);
     } else {
-      this.renderVerticalSlitscan(scanOffset, totalWiggle);
+      this.renderVerticalSlitscan(scanOffset, totalWiggle, scrollPanX);
     }
     // Apply mirroring effects if enabled
     if (this.config.mirror_horizontal || this.config.mirror_vertical) {
@@ -429,7 +434,7 @@ class CargoSlitScan {
     }
   }
 
-  renderVerticalSlitscan(scanOffset, wiggle) {
+  renderVerticalSlitscan(scanOffset, wiggle, panX = 0) {
     // Draw columns as slices. Phones use 1px strips (half the draw calls) and
     // we avoid per-strip save/restore for a big win on mobile GPUs.
     const cycleLength = this.config.width / this.config.scan_cycles;
@@ -439,7 +444,7 @@ class CargoSlitScan {
     for (let x = 0; x < this.config.width; x += stripWidth) {
       const cyclePosition = (x % cycleLength) / cycleLength;
       const wave = Math.sin(cyclePosition * Math.PI * 2 + scanOffset) * wiggle;
-      const waveX = x + wave;
+      const waveX = x + wave + panX;
       const sourceX = Math.max(0, Math.min(this.scaledWidth - stripWidth, waveX - this.imageOffsetX));
       ctx.setTransform(stripWidth, 0, 0, 1, x, this.imageOffsetY);
       ctx.drawImage(
