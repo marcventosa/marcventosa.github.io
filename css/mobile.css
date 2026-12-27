@@ -114,12 +114,15 @@
     min-height: max(100lvh, var(--mobile-vh, 0px));
   }
 
-  /* Keep the menu anchored to the dynamic (visible) viewport, exactly as on
-     first load; only the white landing surface below is stretched to the full
-     iOS screen so the project section starts below the URL bar. */
+  /* Anchor the whole menu (title, year, nav links) to the same stable
+     full-screen height as the landing section. Using a stable value instead
+     of 100dvh stops Safari's toolbar animation from making the nav titles
+     drift slightly while scrolling back up. */
   #slitscan-overlay {
     height: 100vh;
     height: 100dvh;
+    height: 100lvh;
+    height: max(100lvh, var(--mobile-vh, 0px));
     padding-top: 0;
   }
 
@@ -155,10 +158,14 @@
 
   .lang-toggle {
     position: fixed;
-    bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    bottom: auto;
+    /* Top-anchored to the stable full-screen height so it stays glued to the
+       year/date and doesn't drift when Safari's bottom bar animates. */
+    top: calc(
+      max(100lvh, var(--mobile-vh, 0px)) - 4.25rem - env(safe-area-inset-bottom, 0px) - 3.4vw
+    );
     left: var(--mobile-gutter);
     right: auto;
-    top: auto;
     transform: translateZ(0);
     will-change: opacity;
     font-size: 3.4vw;
