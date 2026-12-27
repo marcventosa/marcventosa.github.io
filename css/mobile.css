@@ -22,6 +22,10 @@
 @media (max-width: 768px) {
   :root {
     --viewport-height: 100dvh;
+    /* Full visible screen height on iOS Safari (full-screen web view, including
+       the area behind the bottom URL bar). JS mirrors the visual viewport into
+       --mobile-vh; lvh is the CSS fallback/floor. */
+    --mobile-vh: 100lvh;
     /* Shared side gutter for the profile content and the landing nav/aux texts. */
     --mobile-gutter: 2rem;
     /* Tight editorial gutter for the project/misc view (image + big title). */
@@ -41,6 +45,7 @@
   html.mobile-landing-lock body {
     height: 100vh;
     height: 100dvh;
+    height: max(100lvh, var(--mobile-vh, 0px));
     overflow: hidden;
     overscroll-behavior: none;
   }
@@ -77,31 +82,32 @@
   }
 
   .landing-section {
-    /* At rest the landing matches the visible viewport exactly (no small
-       scroll). The visible menu stays anchored in #slitscan-overlay (100dvh). */
+    /* Full screen height: on iOS 26 Safari the page extends behind the bottom
+       URL bar, so 100dvh alone can fall short and expose the project heading
+       at the bottom. max(100lvh, visualViewport) covers the whole screen. */
     height: 100vh;
     height: 100dvh;
-    min-height: 100dvh;
+    height: max(100lvh, var(--mobile-vh, 0px));
+    min-height: max(100lvh, var(--mobile-vh, 0px));
     /* Explicit white so the landing stays white even while the root is
        painted with the negative field during a peek at the menu. */
     background-color: #fff;
   }
 
-  /* While the user is actually inside a project/misc section, keep a stable
-     lvh flow height so collapsing/expanding Safari toolbars never shifts the
-     project top and exposes a white strip above a negative slide. Once the
-     landing menu is active again, fall back to the dynamic viewport height so
-     the landing fills exactly the visible screen and no project heading peeks
-     at the bottom. */
+  /* While the user is actually inside a project/misc section, keep the same
+     stable full-screen height so collapsing/expanding Safari toolbars never
+     shift the project top and expose a white strip above a negative slide. */
   body.has-mobile-section.mobile-project-view .landing-section {
     height: 100vh;
     height: 100lvh;
-    min-height: 100lvh;
+    height: max(100lvh, var(--mobile-vh, 0px));
+    min-height: max(100lvh, var(--mobile-vh, 0px));
   }
 
   #slitscan-overlay {
     height: 100vh;
     height: 100dvh;
+    height: max(100lvh, var(--mobile-vh, 0px));
     padding-top: 0;
   }
 

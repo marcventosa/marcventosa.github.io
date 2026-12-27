@@ -103,7 +103,26 @@ function initMobileProjectRouter() {
     if (!s) return;
     if (typeof s.setVisibility === 'function') s.setVisibility(true);
     if (typeof s.resume === 'function') s.resume();
+    if (typeof s.resumeAnimation === 'function') s.resumeAnimation();
+    if (typeof s.render === 'function' && s.image && s.image.complete) {
+      s.render(performance.now());
+    }
   };
+
+  // Keep the mobile full-screen height variable in sync with Safari's dynamic
+  // viewport (toolbar/URL bar overlays), without ever shrinking below lvh.
+  const syncMobileViewportHeight = () => {
+    if (!isMobile()) {
+      document.documentElement.style.removeProperty('--mobile-vh');
+      return;
+    }
+    const vv = window.visualViewport;
+    const height = Math.max(window.innerHeight || 0, vv ? vv.height || 0 : 0);
+    if (height > 0) {
+      document.documentElement.style.setProperty('--mobile-vh', `${Math.round(height)}px`);
+    }
+  };
+  syncMobileViewportHeight();
 
   const hideSlitscan = () => {
     const s = window.slitScan;
@@ -411,10 +430,18 @@ function initMobileProjectRouter() {
     document.body.classList.toggle('mobile-project-view', !atLanding);
     if (atLanding) {
       showSlitscan();
-      // The landing switches back to 100dvh in this state. Snap to the top so
-      // the active project (including its running-head title) never peeks at
-      // the bottom edge of the viewport on iOS Safari.
+      // Snap to the top so the active project (including its running-head
+      // title) never peeks at the bottom edge of the viewport on iOS Safari.
       scrollImmediate(0);
+      // Safari can throttle/queue rAF while the snap settles; make sure the
+      // slitscan loop is alive again on the next frames.
+      requestAnimationFrame(() => {
+        syncMobileViewportHeight();
+        showSlitscan();
+      });
+      setTimeout(() => {
+        if (landingMode && !document.hidden) showSlitscan();
+      }, 180);
     }
   };
 
@@ -429,11 +456,21 @@ function initMobileProjectRouter() {
   );
 
   // Safari toolbars change the visual viewport height while scrolling; keep
-  // the negative root/edge strips and menu state in sync.
+  // the full-screen height, negative root/edge strips and slitscan in sync.
+  const syncViewportAndSurface = () => {
+    syncMobileViewportHeight();
+    scheduleSurfaceSync();
+    if (isMobile() && landingMode && !isProfileOpen() && !document.hidden) {
+      showSlitscan();
+    }
+  };
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', scheduleSurfaceSync, { passive: true });
+    window.visualViewport.addEventListener('resize', syncViewportAndSurface, {
+      passive: true
+    });
   }
-  window.addEventListener('resize', scheduleSurfaceSync, { passive: true });
+  window.addEventListener('resize', syncViewportAndSurface, { passive: true });
+  window.addEventListener('orientationchange', syncViewportAndSurface, { passive: true });
 
   // Pause the slitscan while the landing is offscreen and resume it as soon as
   // any part of the landing comes back into view (scrolling up or returning).
@@ -445,7 +482,7 @@ function initMobileProjectRouter() {
           if (isProfileOpen()) return;
           if (entry.isIntersecting) {
             showSlitscan();
-          } else if (activeSectionId) {
+          } else if (activeSectionId && !landingMode) {
             pauseSlitscan();
           }
         });
@@ -489,6 +526,7 @@ function initMobileProjectRouter() {
             s.classList.remove('mobile-hidden-project', 'mobile-active-project');
           });
         setActiveLink(null);
+        syncMobileViewportHeight();
         showSlitscan();
         await reloadAllProjects();
         if (document.querySelector('#misc-section .misc-mini-gallery')) {
