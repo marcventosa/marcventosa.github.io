@@ -19,15 +19,16 @@
   overflow: visible;
   animation: misc-float var(--float-duration, 38s) ease-in-out var(--float-delay, 0s) infinite;
   scale: 1;
+  transform-origin: center center;
   will-change: transform, translate, rotate, scale;
-  transition: width 0.8s ease, scale 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.8s ease, scale 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .misc-mini-gallery:hover,
 .misc-mini-gallery:focus-within {
   z-index: 100;
   animation-play-state: paused;
-  scale: 1.045;
+  scale: 1.14;
 }
 
 #misc-section.misc-interactive {
