@@ -15,13 +15,11 @@ const HEIGHT = 630;
 
 const overlay = `
 <svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="rgba(255,255,255,0.62)"/>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="rgba(255,255,255,0.72)"/>
   <g font-family="Arial, Helvetica, sans-serif" fill="#111111">
-    <text x="72" y="300" font-size="78" font-weight="700" letter-spacing="-2">MARC VENTOSA</text>
-    <text x="72" y="382" font-size="78" font-weight="700" letter-spacing="-2">SAN MARTINO</text>
-    <text x="76" y="468" font-size="34" font-weight="400">arquitectura i enginyeria</text>
-    <text x="76" y="540" font-size="22" font-weight="400" fill="#555555">architecture &amp; engineering</text>
-    <text x="${WIDTH - 76}" y="${HEIGHT - 48}" font-size="20" font-weight="400" text-anchor="end" fill="#555555">marcventosa.github.io</text>
+    <text x="64" y="${HEIGHT - 86}" font-size="26" font-weight="400" letter-spacing="0.2">marc ventosa san martino</text>
+    <text x="64" y="${HEIGHT - 54}" font-size="18" font-weight="400" fill="#555555">arquitectura i enginyeria</text>
+    <text x="${WIDTH - 64}" y="${HEIGHT - 54}" font-size="16" font-weight="400" text-anchor="end" fill="#555555">marcventosa.github.io</text>
   </g>
 </svg>`;
 
