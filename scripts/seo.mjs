@@ -29,8 +29,8 @@ const EDUCATION_PATH = path.join(ROOT, 'education.txt');
 const OG_IMAGE_REL = 'images/og-image.jpg';
 const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 
-const TITLE = 'ventosa san martino';
-const SEO_TITLE = 'Portfoli Marc Ventosa San Martino. Arquitectura i Enginyeria';
+const TITLE = "Marc Ventosa San Martino | Portfoli d'arquitectura i enginyeria";
+const SEO_TITLE = "Marc Ventosa San Martino. Portfoli d'arquitectura i enginyeria";
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
 const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Arquitectura i enginyeria.`;
 const DESCRIPTION_TAIL = 'UPC / KU Leuven.';
@@ -263,6 +263,8 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     '@type': 'Person',
     '@id': `${SITE_URL}#person`,
     name: AUTHOR_NAME,
+    givenName: 'Marc',
+    familyName: 'Ventosa San Martino',
     alternateName: 'Marc Ventosa',
     jobTitle: 'Arquitectura i enginyeria',
     description,
