@@ -85,6 +85,10 @@ function normalizeMiscGroups(groups) {
       if (project) out.project = project;
       const caption = typeof group.caption === 'string' ? group.caption.trim() : '';
       if (caption) out.caption = caption;
+      if (typeof group.scale === 'number' && Number.isFinite(group.scale)) {
+        const scale = Math.round(Math.min(1.6, Math.max(0.5, group.scale)) * 100) / 100;
+        if (scale !== 1) out.scale = scale;
+      }
       out.images = Array.isArray(group.images)
         ? group.images.map(normalizeMiscImage).filter(Boolean)
         : [];

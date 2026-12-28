@@ -9,6 +9,7 @@
 
 import { promises as fs } from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import {
   ROOT,
   PUBLIC_DIR,
@@ -436,6 +437,31 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
   return lines.filter(Boolean).join('\n');
 }
 
+// Append a short content hash to every local stylesheet link so CSS changes
+// are picked up immediately even when GitHub Pages caches files for 10 min.
+async function stampCssVersions(html) {
+  const names = new Set();
+  for (const match of html.matchAll(/href="(css\/[A-Za-z0-9._-]+\.css)(?:\?[^"]*)?"/g)) {
+    names.add(match[1]);
+  }
+  let out = html;
+  for (const name of names) {
+    let css = '';
+    try {
+      css = await fs.readFile(path.join(ROOT, name), 'utf8');
+    } catch {
+      continue;
+    }
+    const hash = createHash('sha1').update(css).digest('hex').slice(0, 8);
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(
+      new RegExp(`href="${escaped}(?:\\?[^"]*)?"`, 'g'),
+      `href="${name}?v=${hash}"`
+    );
+  }
+  return out;
+}
+
 function injectBetweenMarkers(html, startPrefix, endMarker, content, indent) {
   const eol = html.includes('\r\n') ? '\r\n' : '\n';
   const startIdx = html.indexOf(startPrefix);
@@ -597,6 +623,7 @@ async function main() {
     contentBlock,
     '        '
   );
+  html = await stampCssVersions(html);
   await writeIfChanged(INDEX_PATH, html);
 
   const sitemap = buildPageSitemap(today);

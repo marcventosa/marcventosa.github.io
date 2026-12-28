@@ -358,6 +358,18 @@ async function loadMiscImages(force = false) {
       mobileHeading.textContent = ':~}';
       section.appendChild(mobileHeading);
 
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-misc-back';
+      backBtn.textContent = '↑';
+      backBtn.setAttribute('aria-label', 'Back to landing page');
+      backBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      backBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      section.appendChild(backBtn);
+
       const viewportWidth = window.innerWidth;
       const isMobileLayout = viewportWidth <= 768;
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -366,7 +378,6 @@ async function loadMiscImages(force = false) {
       // Collage cards never overlap: each one is placed in a free rectangle
       // with a gap, inside the desktop viewport or mobile full-height section.
       const minScale = isMobileLayout ? 0.6 : 0.7;
-      const maxScale = isMobileLayout ? 1.0 : 1.2;
 
       const styles = getComputedStyle(section);
       const padTop = parseFloat(styles.paddingTop) || 0;
@@ -420,8 +431,12 @@ async function loadMiscImages(force = false) {
         });
 
         galleryDiv.style.setProperty('--z', String(1 + Math.floor(Math.random() * 20)));
-        galleryDiv.style.setProperty('--card-scale', rand(minScale, maxScale).toFixed(2));
-        let initialScale = parseFloat(galleryDiv.style.getPropertyValue('--card-scale')) || 1;
+        const requestedScale = Number(group.scale);
+        const groupScale = Number.isFinite(requestedScale)
+          ? Math.min(1.6, Math.max(0.5, requestedScale))
+          : 1;
+        galleryDiv.style.setProperty('--card-scale', groupScale.toFixed(2));
+        let initialScale = groupScale;
 
         const direction = Math.random() < 0.5 ? -1 : 1;
         const ampX = Math.min(viewportWidth * rand(0.04, 0.085), 150) * direction;

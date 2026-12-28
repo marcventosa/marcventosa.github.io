@@ -10,7 +10,7 @@ import {
   reloadAllProjects,
   syncMobileNegativeSurface
 } from './project-loader.js';
-import { loadMiscImages, reloadMiscImages } from './misc-loader.js';
+import { reloadMiscImages } from './misc-loader.js';
 import { isCompact } from './viewport.js';
 
 const isMobile = () => isCompact();
@@ -408,7 +408,7 @@ function initMobileProjectRouter() {
         applyProjectShell(targetId, target);
         if (push) pushSection(targetId);
         try {
-          await loadMiscImages();
+          await reloadMiscImages();
         } catch {
           // keep the shell; a retry happens on the next open
         }

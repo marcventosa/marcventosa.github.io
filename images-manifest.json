@@ -1668,5 +1668,49 @@
         "w": 1800
       }
     ]
+  },
+  "images/misc/08-misc-8_01_08-recullgrafic_espolla_page2_image.png": {
+    "w": 1366,
+    "h": 1023,
+    "variants": [
+      {
+        "src": "images/misc/08-misc-8_01_08-recullgrafic_espolla_page2_image@480w.webp",
+        "w": 480
+      },
+      {
+        "src": "images/misc/08-misc-8_01_08-recullgrafic_espolla_page2_image@800w.webp",
+        "w": 800
+      },
+      {
+        "src": "images/misc/08-misc-8_01_08-recullgrafic_espolla_page2_image@1200w.webp",
+        "w": 1200
+      },
+      {
+        "src": "images/misc/08-misc-8_01_08-recullgrafic_espolla_page2_image@1366w.webp",
+        "w": 1366
+      }
+    ]
+  },
+  "images/misc/08-misc-8_02_recullgrafic_espolla_page2_imagek.png": {
+    "w": 1539,
+    "h": 832,
+    "variants": [
+      {
+        "src": "images/misc/08-misc-8_02_recullgrafic_espolla_page2_imagek@480w.webp",
+        "w": 480
+      },
+      {
+        "src": "images/misc/08-misc-8_02_recullgrafic_espolla_page2_imagek@800w.webp",
+        "w": 800
+      },
+      {
+        "src": "images/misc/08-misc-8_02_recullgrafic_espolla_page2_imagek@1200w.webp",
+        "w": 1200
+      },
+      {
+        "src": "images/misc/08-misc-8_02_recullgrafic_espolla_page2_imagek@1539w.webp",
+        "w": 1539
+      }
+    ]
   }
 }

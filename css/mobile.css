@@ -11,6 +11,11 @@
   display: none;
 }
 
+/* Mobile-only back button in the misc collage (returns to the landing). */
+.mobile-misc-back {
+  display: none;
+}
+
 .mobile-hidden-project,
 .project-section.mobile-hidden-project,
 .profile-section.mobile-hidden-project,
@@ -75,6 +80,35 @@
 
   .project-section.has-negative .mobile-section-heading {
     color: #fff;
+  }
+
+  .mobile-misc-back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: calc(12px + 0.35rem + env(safe-area-inset-top, 0px));
+    right: var(--mobile-project-gutter);
+    z-index: 200;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1a1a1a;
+    font-family: var(--font-family-sans);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Allow vertical swipes on the misc collage to scroll back up to the
+     landing; the desktop motion still reacts to pointer movement. */
+  #misc-section.misc-interactive {
+    touch-action: pan-y;
   }
 
   /* While the landing menu is active after scrolling back up, keep the open

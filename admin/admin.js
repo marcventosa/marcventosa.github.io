@@ -942,6 +942,18 @@ function toggleRawJson(li, idx) {
 
 // ---- Misc collage panel ----
 
+const MISC_SIZE_PRESETS = [
+  { label: 'S · small', value: 0.75 },
+  { label: 'M · normal', value: 1 },
+  { label: 'L · large', value: 1.2 },
+  { label: 'XL · extra large', value: 1.4 }
+];
+
+function miscGroupScale(group) {
+  const n = Number(group.scale);
+  return Number.isFinite(n) ? Math.min(1.6, Math.max(0.5, n)) : 1;
+}
+
 function miscImageUrl(rel) {
   const cropEntry = state.crops && state.crops[rel];
   if (cropEntry && cropEntry.output) return urlForRel(cropEntry.output);
@@ -966,8 +978,10 @@ function uniqueMiscProject() {
 
 function miscGroupSummary(group) {
   const count = Array.isArray(group.images) ? group.images.length : 0;
+  const scale = miscGroupScale(group);
+  const size = scale !== 1 ? ' · ×' + scale.toFixed(2) : '';
   const caption = group.caption ? ' · ' + group.caption : '';
-  return (group.project || '(no project)') + ' · ' + count + ' image' + (count === 1 ? '' : 's') + caption;
+  return (group.project || '(no project)') + ' · ' + count + ' image' + (count === 1 ? '' : 's') + size + caption;
 }
 
 function selectMiscGroup(index) {
@@ -1029,6 +1043,31 @@ function buildMiscGroup(group, gi) {
     markMiscDirty();
   });
   grid.appendChild(field('Group id', projectInput));
+
+  const sizeSelect = document.createElement('select');
+  const currentScale = miscGroupScale(group);
+  for (const preset of MISC_SIZE_PRESETS) {
+    const option = document.createElement('option');
+    option.value = String(preset.value);
+    option.textContent = preset.label;
+    sizeSelect.appendChild(option);
+  }
+  const hasPreset = MISC_SIZE_PRESETS.some((preset) => Math.abs(preset.value - currentScale) < 0.001);
+  if (!hasPreset) {
+    const option = document.createElement('option');
+    option.value = String(currentScale);
+    option.textContent = 'Custom · ×' + currentScale.toFixed(2);
+    sizeSelect.appendChild(option);
+  }
+  sizeSelect.value = String(currentScale);
+  sizeSelect.addEventListener('change', () => {
+    const value = Number(sizeSelect.value);
+    if (value === 1) delete group.scale;
+    else group.scale = value;
+    summary.textContent = miscGroupSummary(group);
+    markMiscDirty();
+  });
+  grid.appendChild(field('Size / prominence', sizeSelect));
 
   const captionInput = document.createElement('textarea');
   captionInput.rows = 2;

@@ -278,6 +278,15 @@ Cos del text. Pot tenir $paraules en cursiva$ i diversos paràgrafs.
   `NN-grup_NN_nom-original.ext` (p. ex. `01-fab-catenari_02_right-stand.jpg`),
   i actualitza `misc.json`, `public/misc.json`, `images-manifest.json` i els
   crops. Així la carpeta ordenada alfabèticament coincideix amb la jerarquia.
+- **Mida per grup (`scale`)**: opcional a cada grup de `misc.json` (0.5–1.6;
+  per defecte 1, sense aleatorietat). L'admin ofereix presets **S 0.75 / M 1 /
+  L 1.2 / XL 1.4** al camp *Size / prominence* per fer ressaltar uns grups
+  sobre els altres. `misc-loader.js` l'aplica a `--card-scale` i, si cal, el
+  redueix per encabir el collage.
+- **Mòbil**: en obrir `:~}` es crida `reloadMiscImages()` (així apareixen els
+  grups nous sense refrescar la pàgina); la secció té `touch-action: pan-y` per
+  poder lliscar cap amunt fins a la landing i un botó flotant `↑`
+  (`.mobile-misc-back`) que hi torna directament.
 - Col·lagen flotant: posicions absolutes aleatòries, overlap màxim ~35 %,
   animació de flotació contínua, rotació d'imatges cada 2-4 s.
 - Les llegendes (`caption`) són només en català; `misc-loader.js` no té i18n.
@@ -339,6 +348,11 @@ Ordre de càrrega a `index.html` (l'ordre importa):
 9. `mobile.css` — shell mòbil (≤768 px), perfil overlay, landing nav.
 10. `overlay.css` — mode overlay d'escriptori.
 11. `negative.css` — escena negra de les slides `negative` (última a propòsit).
+
+`scripts/seo.mjs` afegeix un hash de contingut a cada link local de CSS
+(`css/foo.css?v=<sha1-8>`) perquè els canvis de CSS es vegin tot i la cau de
+10 min de GitHub Pages. Després de tocar CSS, executar `npm run seo` abans de
+cometre.
 
 `header-styles.css` existeix però **no està enllaçat** (llegat).
 
@@ -422,9 +436,9 @@ substituir mai una traducció existent**.
 - Funcions: llista de projectes, galeria (afegir imatge / imatge+imatge /
   imatge+text, reordenar, editar JSON), filtres (B/N, contrast, threshold,
   negatiu, color, brillantor, marge), fragments `text.txt`, llibreria d'imatges
-  (pujar/esborrar), **Misc (:~})** (grups jeràrquics → imatges, reordenar, caption,
-  filtres, afegir/treure imatges), glossari, desar, optimitzar, traduir,
-  **Refresh SEO**.
+  (pujar/esborrar), **Misc (:~})** (grups jeràrquics → imatges, reordenar,
+  caption, **mida/prominència S/M/L/XL**, filtres, afegir/treure imatges),
+  glossari, desar, optimitzar, traduir, **Refresh SEO**.
 - Endpoints: `/admin-api/state`, `/projects`, `/misc`, `/text`, `/glossary`,
   `/create-project`, `/upload`, `/delete-image`, `/optimize`, `/translate`,
   `/migrate`, `/seo`.
