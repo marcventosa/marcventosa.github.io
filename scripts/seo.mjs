@@ -32,7 +32,7 @@ const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 const TITLE = "Marc Ventosa San Martino | Portfoli d'arquitectura i enginyeria";
 const SEO_TITLE = "Marc Ventosa San Martino. Portfoli d'arquitectura i enginyeria";
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
-const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Arquitectura i enginyeria.`;
+const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Portfolio d'arquitectura i enginyeria.`;
 const DESCRIPTION_TAIL = 'UPC / KU Leuven.';
 const EMAIL = 'marc.ventosa@estudiantat.upc.edu';
 const LINKEDIN = 'https://linkedin.com/in/marc-ventosa';
@@ -419,7 +419,7 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
 
   const lines = [
     '<section id="seo-index" class="sr-only" aria-label="Resum del portfolio de Marc Ventosa San Martino">',
-    `<p><strong>Portfoli de ${escapeHtml(AUTHOR_NAME)}</strong>. Arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
+    `<p><strong>Portfoli de ${escapeHtml(AUTHOR_NAME)}</strong>. Portfolio d'arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
     educationLines.length
       ? `<p>Formació: ${educationLines.map(escapeHtml).join(' · ')}</p>`
       : '',
