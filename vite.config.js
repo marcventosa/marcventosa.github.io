@@ -22,5 +22,10 @@ export default defineConfig({
   plugins: [adminPlugin(), blockPrivatePdfs(), pdfWatcherPlugin()],
   server: {
     hmr: true,
+    // The admin autosaves JSON/images; don't full-reload the admin page on
+    // generated data or renamed misc files.
+    watch: {
+      ignored: ['**/public/**', '**/images/**', '**/images-manifest.json', '**/image-crops.json']
+    }
   }
 })

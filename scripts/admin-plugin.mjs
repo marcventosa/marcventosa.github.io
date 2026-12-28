@@ -23,6 +23,8 @@ const ROOT = path.resolve(__dirname, '..');
 const PROJECTS_PATH = path.join(ROOT, 'projects.json');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const PUBLIC_PROJECTS_PATH = path.join(PUBLIC_DIR, 'projects.json');
+const MISC_PATH = path.join(ROOT, 'misc.json');
+const PUBLIC_MISC_PATH = path.join(PUBLIC_DIR, 'misc.json');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const GLOSSARY_PATH = path.join(ROOT, 'glossary.json');
 const IMAGES_DIR = path.join(ROOT, 'images');
@@ -55,6 +57,209 @@ const readAllProjects = async () => {
   const { visible, hidden } = await syncProjectStore();
   return [...visible, ...hidden];
 };
+
+// --- Misc collage (misc.json: ordered groups -> ordered images) ---
+
+function normalizeMiscImage(image) {
+  if (!image || typeof image !== 'object') return null;
+  const src = typeof image.src === 'string' ? image.src.trim() : '';
+  if (!src || src.includes('..') || path.isAbsolute(src)) return null;
+  const out = { src };
+  if (image.bw) out.bw = true;
+  if (typeof image.contrast === 'number' && Number.isFinite(image.contrast) && image.contrast !== 100) {
+    out.contrast = Math.round(image.contrast);
+  }
+  if (typeof image.threshold === 'number' && Number.isFinite(image.threshold) && image.threshold > 0) {
+    out.threshold = Math.round(image.threshold);
+  }
+  return out;
+}
+
+function normalizeMiscGroups(groups) {
+  if (!Array.isArray(groups)) throw new Error('groups must be an array');
+  return groups
+    .filter((group) => group && typeof group === 'object')
+    .map((group) => {
+      const out = {};
+      const project = typeof group.project === 'string' ? group.project.trim() : '';
+      if (project) out.project = project;
+      const caption = typeof group.caption === 'string' ? group.caption.trim() : '';
+      if (caption) out.caption = caption;
+      out.images = Array.isArray(group.images)
+        ? group.images.map(normalizeMiscImage).filter(Boolean)
+        : [];
+      return out;
+    });
+}
+
+const MISC_PREFIX_RE = /^\d{2}-[a-z0-9-]+_\d{2}_/i;
+const miscSlug = (value) =>
+  String(value || 'group')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'group';
+
+// Keep the files in images/misc/ ordered like misc.json:
+// `<group>-<group-slug>_<image>_<original-name>.<ext>`.
+// Also renames WebP variants, updates the manifest and crop paths.
+async function syncMiscFilenames(groups) {
+  const miscDir = path.join(IMAGES_DIR, 'misc');
+  const manifest = await readJson(MANIFEST_PATH, {});
+  const crops = await readCrops();
+  const keyMap = new Map(); // old src -> new src
+  const renamedStems = new Map(); // old stem -> new stem (for manifest/crops)
+  let renamed = false;
+
+  for (let gi = 0; gi < groups.length; gi++) {
+    const group = groups[gi];
+    const gpad = String(gi + 1).padStart(2, '0');
+    const slug = miscSlug(group.project);
+    if (!Array.isArray(group.images)) continue;
+    for (let ii = 0; ii < group.images.length; ii++) {
+      const image = group.images[ii];
+      if (!image || typeof image.src !== 'string') continue;
+      if (!image.src.startsWith('images/misc/')) continue;
+      const oldRel = image.src;
+      if (keyMap.has(oldRel)) {
+        image.src = keyMap.get(oldRel);
+        continue;
+      }
+      const oldName = path.basename(oldRel);
+      const originalName = oldName.replace(MISC_PREFIX_RE, '');
+      const ipad = String(ii + 1).padStart(2, '0');
+      const newName = `${gpad}-${slug}_${ipad}_${originalName}`;
+      const newRel = `images/misc/${newName}`;
+
+      const newAbs = path.join(miscDir, newName);
+      let actualOldName = oldName;
+      let oldAbs = path.join(miscDir, oldName);
+      let oldExists = true;
+      try {
+        await fs.access(oldAbs);
+      } catch {
+        oldExists = false;
+      }
+      let targetExists = true;
+      try {
+        await fs.access(newAbs);
+      } catch {
+        targetExists = false;
+      }
+
+      if (!oldExists && !targetExists) {
+        // Stale client reference: find the actual file by its original name.
+        const entries = await fs.readdir(miscDir).catch(() => []);
+        const matches = entries.filter(
+          (entry) => !entry.includes('@') && entry.replace(MISC_PREFIX_RE, '') === originalName
+        );
+        if (matches.length === 1) {
+          actualOldName = matches[0];
+          oldAbs = path.join(miscDir, actualOldName);
+          oldExists = true;
+        }
+      }
+
+      if (oldExists && !targetExists) {
+        await fs.rename(oldAbs, newAbs);
+        renamed = true;
+        const actualOldRel = `images/misc/${actualOldName}`;
+        const oldStem = path.basename(actualOldName, path.extname(actualOldName));
+        const newStem = path.basename(newName, path.extname(newName));
+        renamedStems.set(oldStem, newStem);
+        const entries = await fs.readdir(miscDir);
+        for (const entry of entries) {
+          if (!entry.startsWith(`${oldStem}@`)) continue;
+          const variantNew = `${newStem}${entry.slice(oldStem.length)}`;
+          await fs.rename(path.join(miscDir, entry), path.join(miscDir, variantNew));
+        }
+        keyMap.set(actualOldRel, newRel);
+        keyMap.set(oldRel, newRel);
+        image.src = newRel;
+      } else if (!oldExists && targetExists) {
+        // Already renamed by a previous save.
+        keyMap.set(oldRel, newRel);
+        keyMap.set(newRel, newRel);
+        image.src = newRel;
+      } else {
+        // Missing file or unexpected collision: keep the current reference.
+        keyMap.set(oldRel, oldRel);
+      }
+    }
+  }
+
+  if (!keyMap.size) return false;
+
+  let manifestChanged = false;
+  const nextManifest = {};
+  for (const [key, value] of Object.entries(manifest)) {
+    const newKey = keyMap.get(key);
+    if (!newKey) {
+      nextManifest[key] = value;
+      continue;
+    }
+    if (newKey === key) {
+      nextManifest[key] = value;
+      continue;
+    }
+    const oldBase = key.slice(0, -path.extname(key).length);
+    const newBase = newKey.slice(0, -path.extname(newKey).length);
+    const variants = (value.variants || []).map((variant) => ({
+      ...variant,
+      src: typeof variant.src === 'string' && variant.src.startsWith(oldBase)
+        ? newBase + variant.src.slice(oldBase.length)
+        : variant.src
+    }));
+    nextManifest[newKey] = { ...value, variants };
+    manifestChanged = true;
+  }
+  if (manifestChanged) {
+    await fs.writeFile(MANIFEST_PATH, JSON.stringify(nextManifest, null, 2), 'utf8');
+  }
+
+  let cropsChanged = false;
+  const nextCrops = {};
+  for (const [key, value] of Object.entries(crops)) {
+    const newKey = keyMap.get(key);
+    if (!newKey || newKey === key) {
+      nextCrops[key] = value;
+      continue;
+    }
+    cropsChanged = true;
+    const updated = { ...value, source: newKey };
+    if (typeof value.output === 'string') {
+      const oldStem = path.basename(key, path.extname(key));
+      const newStem = path.basename(newKey, path.extname(newKey));
+      const outDir = path.posix.dirname(value.output);
+      const outName = path.posix.basename(value.output);
+      if (outName.startsWith(oldStem)) {
+        const newOutput = `${outDir}/${newStem}${outName.slice(oldStem.length)}`;
+        try {
+          await fs.rename(path.join(ROOT, value.output), path.join(ROOT, newOutput));
+        } catch {
+          // output missing: keep the mapped path anyway
+        }
+        updated.output = newOutput;
+      }
+    }
+    nextCrops[newKey] = updated;
+  }
+  if (cropsChanged) await writeCrops(nextCrops);
+
+  return renamed;
+}
+
+async function writeMisc(groups) {
+  const clean = normalizeMiscGroups(groups);
+  const renamed = await syncMiscFilenames(clean);
+  const content = JSON.stringify(clean, null, 2) + '\n';
+  await Promise.all([
+    fs.writeFile(MISC_PATH, content, 'utf8'),
+    fs.writeFile(PUBLIC_MISC_PATH, content, 'utf8')
+  ]);
+  return { groups: clean, renamed };
+}
 
 const seoPayload = (o) => ({
   code: o.code,
@@ -194,6 +399,7 @@ async function listFolders() {
 
 async function buildState() {
   const projects = await readAllProjects();
+  const misc = await readJson(MISC_PATH, []);
   const manifest = await readJson(MANIFEST_PATH, {});
   const pdfState = await readJson(PDF_STATE_PATH, {});
   const crops = await readCrops();
@@ -209,13 +415,14 @@ async function buildState() {
       outputs: pdfState[pdf.key]?.outputs || []
     }));
   }
+  images.misc = await listImages('misc');
   const known = new Set(projects.map((p) => p.id));
   const orphans = [];
   for (const folder of await listFolders()) {
     if (folder === 'misc' || known.has(folder)) continue;
     orphans.push({ id: folder, images: await listImages(folder) });
   }
-  return { projects, manifest, fragments, images, pdfs, crops, orphans };
+  return { projects, misc, manifest, fragments, images, pdfs, crops, orphans };
 }
 
 async function handleApi(req, res, pathname) {
@@ -225,22 +432,38 @@ async function handleApi(req, res, pathname) {
     }
 
     if (pathname === '/admin-api/projects' && req.method === 'POST') {
-      const { projects } = await readBody(req);
+      const { projects, seo = true } = await readBody(req);
       if (!Array.isArray(projects)) throw new Error('projects must be an array');
       await writeProjects(projects);
-      const seo = await runNode(SEO_SCRIPT);
-      return sendJson(res, 200, { ok: true, seo: seoPayload(seo) });
+      const seoResult = seo === false ? null : await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, { ok: true, seo: seoResult ? seoPayload(seoResult) : null });
+    }
+
+    if (pathname === '/admin-api/misc' && req.method === 'GET') {
+      return sendJson(res, 200, await readJson(MISC_PATH, []));
+    }
+
+    if (pathname === '/admin-api/misc' && req.method === 'POST') {
+      const { groups, seo = true } = await readBody(req);
+      const { groups: clean, renamed } = await writeMisc(groups);
+      const seoResult = seo === false ? null : await runNode(SEO_SCRIPT);
+      return sendJson(res, 200, {
+        ok: true,
+        groups: clean,
+        renamed,
+        seo: seoResult ? seoPayload(seoResult) : null
+      });
     }
 
     if (pathname === '/admin-api/text' && req.method === 'POST') {
-      const { projectId, fragments, translate = true } = await readBody(req);
+      const { projectId, fragments, translate = true, seo = true } = await readBody(req);
       if (!projectId) throw new Error('projectId required');
       if (!Array.isArray(fragments)) throw new Error('fragments must be an array');
       const dir = path.join(IMAGES_DIR, safeSegment(projectId));
       await fs.mkdir(dir, { recursive: true });
       const out = fragments.map(serializeFragment).filter(Boolean);
       await fs.writeFile(path.join(dir, 'text.txt'), out.length ? out.join('\n\n//\n\n') + '\n' : '', 'utf8');
-      const seo = await runNode(SEO_SCRIPT);
+      const seoResult = seo === false ? null : await runNode(SEO_SCRIPT);
       if (translate) {
         runNode(TRANSLATE_SCRIPT).then(async (r) => {
           if (r.code === 0) {
@@ -251,7 +474,11 @@ async function handleApi(req, res, pathname) {
           }
         });
       }
-      return sendJson(res, 200, { ok: true, translating: translate, seo: seoPayload(seo) });
+      return sendJson(res, 200, {
+        ok: true,
+        translating: translate,
+        seo: seoResult ? seoPayload(seoResult) : null
+      });
     }
 
     if (pathname === '/admin-api/glossary' && req.method === 'GET') {
@@ -532,6 +759,15 @@ async function handleApi(req, res, pathname) {
         await writeManifest(manifest);
       }
 
+      if (safeId === 'misc') {
+        const groups = await readJson(MISC_PATH, []);
+        const cleaned = (Array.isArray(groups) ? groups : []).map((group) => ({
+          ...group,
+          images: (Array.isArray(group.images) ? group.images : []).filter((img) => img && img.src !== rel)
+        }));
+        await writeMisc(cleaned);
+      }
+
       const cropEntry = (await readCrops())[rel];
       if (cropEntry) {
         if (cropEntry.output) await removeOutputFile(cropEntry.output);
@@ -601,3 +837,4 @@ export default function adminPlugin() {
     }
   };
 }
+

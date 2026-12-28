@@ -410,6 +410,7 @@ async function loadMiscImages(force = false) {
       };
 
       groups.forEach((group) => {
+        if (!group || !Array.isArray(group.images) || !group.images.length) return;
         const galleryDiv = document.createElement('div');
         galleryDiv.className = 'misc-mini-gallery';
         galleryDiv.style.position = 'absolute';

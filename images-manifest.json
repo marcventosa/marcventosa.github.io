@@ -577,356 +577,356 @@
       }
     ]
   },
-  "images/misc/altar-catenari.jpg": {
+  "images/misc/01-fab-catenari_03_altar-catenari.jpg": {
     "w": 4032,
     "h": 3024,
     "variants": [
       {
-        "src": "images/misc/altar-catenari@480w.webp",
+        "src": "images/misc/01-fab-catenari_03_altar-catenari@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/altar-catenari@800w.webp",
+        "src": "images/misc/01-fab-catenari_03_altar-catenari@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/altar-catenari@1200w.webp",
+        "src": "images/misc/01-fab-catenari_03_altar-catenari@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/altar-catenari@1800w.webp",
+        "src": "images/misc/01-fab-catenari_03_altar-catenari@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/calamocha.jpg": {
+  "images/misc/03-espelmes-cas_05_calamocha.jpg": {
     "w": 4160,
     "h": 6240,
     "variants": [
       {
-        "src": "images/misc/calamocha@480w.webp",
+        "src": "images/misc/03-espelmes-cas_05_calamocha@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/calamocha@800w.webp",
+        "src": "images/misc/03-espelmes-cas_05_calamocha@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/calamocha@1200w.webp",
+        "src": "images/misc/03-espelmes-cas_05_calamocha@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/calamocha@1800w.webp",
+        "src": "images/misc/03-espelmes-cas_05_calamocha@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/datastrings-mv-1.jpeg": {
+  "images/misc/04-data-strings_02_datastrings-mv-1.jpeg": {
     "w": 2048,
     "h": 1502,
     "variants": [
       {
-        "src": "images/misc/datastrings-mv-1@480w.webp",
+        "src": "images/misc/04-data-strings_02_datastrings-mv-1@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/datastrings-mv-1@800w.webp",
+        "src": "images/misc/04-data-strings_02_datastrings-mv-1@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/datastrings-mv-1@1200w.webp",
+        "src": "images/misc/04-data-strings_02_datastrings-mv-1@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/datastrings-mv-1@1800w.webp",
+        "src": "images/misc/04-data-strings_02_datastrings-mv-1@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/datastrings-mv-2.jpeg": {
+  "images/misc/04-data-strings_01_datastrings-mv-2.jpeg": {
     "w": 2048,
     "h": 1366,
     "variants": [
       {
-        "src": "images/misc/datastrings-mv-2@480w.webp",
+        "src": "images/misc/04-data-strings_01_datastrings-mv-2@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/datastrings-mv-2@800w.webp",
+        "src": "images/misc/04-data-strings_01_datastrings-mv-2@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/datastrings-mv-2@1200w.webp",
+        "src": "images/misc/04-data-strings_01_datastrings-mv-2@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/datastrings-mv-2@1800w.webp",
+        "src": "images/misc/04-data-strings_01_datastrings-mv-2@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/fab-catenari.jpeg": {
+  "images/misc/01-fab-catenari_01_fab-catenari.jpeg": {
     "w": 1200,
     "h": 1600,
     "variants": [
       {
-        "src": "images/misc/fab-catenari@480w.webp",
+        "src": "images/misc/01-fab-catenari_01_fab-catenari@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/fab-catenari@800w.webp",
+        "src": "images/misc/01-fab-catenari_01_fab-catenari@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/fab-catenari@1200w.webp",
+        "src": "images/misc/01-fab-catenari_01_fab-catenari@1200w.webp",
         "w": 1200
       }
     ]
   },
-  "images/misc/general-espelmes.jpg": {
+  "images/misc/03-espelmes-cas_01_general-espelmes.jpg": {
     "w": 6240,
     "h": 4160,
     "variants": [
       {
-        "src": "images/misc/general-espelmes@480w.webp",
+        "src": "images/misc/03-espelmes-cas_01_general-espelmes@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/general-espelmes@800w.webp",
+        "src": "images/misc/03-espelmes-cas_01_general-espelmes@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/general-espelmes@1200w.webp",
+        "src": "images/misc/03-espelmes-cas_01_general-espelmes@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/general-espelmes@1800w.webp",
+        "src": "images/misc/03-espelmes-cas_01_general-espelmes@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/italy.jpg": {
+  "images/misc/03-espelmes-cas_04_italy.jpg": {
     "w": 4160,
     "h": 6240,
     "variants": [
       {
-        "src": "images/misc/italy@480w.webp",
+        "src": "images/misc/03-espelmes-cas_04_italy@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/italy@800w.webp",
+        "src": "images/misc/03-espelmes-cas_04_italy@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/italy@1200w.webp",
+        "src": "images/misc/03-espelmes-cas_04_italy@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/italy@1800w.webp",
+        "src": "images/misc/03-espelmes-cas_04_italy@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/left-stand.jpg": {
+  "images/misc/01-fab-catenari_04_left-stand.jpg": {
     "w": 1816,
     "h": 2146,
     "variants": [
       {
-        "src": "images/misc/left-stand@480w.webp",
+        "src": "images/misc/01-fab-catenari_04_left-stand@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/left-stand@800w.webp",
+        "src": "images/misc/01-fab-catenari_04_left-stand@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/left-stand@1200w.webp",
+        "src": "images/misc/01-fab-catenari_04_left-stand@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/left-stand@1800w.webp",
+        "src": "images/misc/01-fab-catenari_04_left-stand@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/mapping-masonry.png": {
+  "images/misc/07-masonry-1_01_mapping-masonry.png": {
     "w": 959,
     "h": 612,
     "variants": [
       {
-        "src": "images/misc/mapping-masonry@480w.webp",
+        "src": "images/misc/07-masonry-1_01_mapping-masonry@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/mapping-masonry@800w.webp",
+        "src": "images/misc/07-masonry-1_01_mapping-masonry@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/mapping-masonry@959w.webp",
+        "src": "images/misc/07-masonry-1_01_mapping-masonry@959w.webp",
         "w": 959
       }
     ]
   },
-  "images/misc/maqueta-clarisses_Mesa de trabajo 1.png": {
+  "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1.png": {
     "w": 2481,
     "h": 1568,
     "variants": [
       {
-        "src": "images/misc/maqueta-clarisses_Mesa de trabajo 1@480w.webp",
+        "src": "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/maqueta-clarisses_Mesa de trabajo 1@800w.webp",
+        "src": "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/maqueta-clarisses_Mesa de trabajo 1@1200w.webp",
+        "src": "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/maqueta-clarisses_Mesa de trabajo 1@1800w.webp",
+        "src": "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/menorc.jpg": {
+  "images/misc/03-espelmes-cas_02_menorc.jpg": {
     "w": 4160,
     "h": 6240,
     "variants": [
       {
-        "src": "images/misc/menorc@480w.webp",
+        "src": "images/misc/03-espelmes-cas_02_menorc@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/menorc@800w.webp",
+        "src": "images/misc/03-espelmes-cas_02_menorc@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/menorc@1200w.webp",
+        "src": "images/misc/03-espelmes-cas_02_menorc@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/menorc@1800w.webp",
+        "src": "images/misc/03-espelmes-cas_02_menorc@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/parc03-1.png": {
+  "images/misc/05-parc03_01_parc03-1.png": {
     "w": 2339,
     "h": 3308,
     "variants": [
       {
-        "src": "images/misc/parc03-1@480w.webp",
+        "src": "images/misc/05-parc03_01_parc03-1@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/parc03-1@800w.webp",
+        "src": "images/misc/05-parc03_01_parc03-1@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/parc03-1@1200w.webp",
+        "src": "images/misc/05-parc03_01_parc03-1@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/parc03-1@1800w.webp",
+        "src": "images/misc/05-parc03_01_parc03-1@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/parc03-2.jpeg": {
+  "images/misc/05-parc03_02_parc03-2.jpeg": {
     "w": 1600,
     "h": 1600,
     "variants": [
       {
-        "src": "images/misc/parc03-2@480w.webp",
+        "src": "images/misc/05-parc03_02_parc03-2@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/parc03-2@800w.webp",
+        "src": "images/misc/05-parc03_02_parc03-2@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/parc03-2@1200w.webp",
+        "src": "images/misc/05-parc03_02_parc03-2@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/parc03-2@1600w.webp",
+        "src": "images/misc/05-parc03_02_parc03-2@1600w.webp",
         "w": 1600
       }
     ]
   },
-  "images/misc/pirineus.jpg": {
+  "images/misc/03-espelmes-cas_03_pirineus.jpg": {
     "w": 4160,
     "h": 6240,
     "variants": [
       {
-        "src": "images/misc/pirineus@480w.webp",
+        "src": "images/misc/03-espelmes-cas_03_pirineus@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/pirineus@800w.webp",
+        "src": "images/misc/03-espelmes-cas_03_pirineus@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/pirineus@1200w.webp",
+        "src": "images/misc/03-espelmes-cas_03_pirineus@1200w.webp",
         "w": 1200
       },
       {
-        "src": "images/misc/pirineus@1800w.webp",
+        "src": "images/misc/03-espelmes-cas_03_pirineus@1800w.webp",
         "w": 1800
       }
     ]
   },
-  "images/misc/right-stand.jpg": {
+  "images/misc/01-fab-catenari_02_right-stand.jpg": {
     "w": 1031,
     "h": 1952,
     "variants": [
       {
-        "src": "images/misc/right-stand@480w.webp",
+        "src": "images/misc/01-fab-catenari_02_right-stand@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/right-stand@800w.webp",
+        "src": "images/misc/01-fab-catenari_02_right-stand@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/right-stand@1031w.webp",
+        "src": "images/misc/01-fab-catenari_02_right-stand@1031w.webp",
         "w": 1031
       }
     ]
   },
-  "images/misc/scan-to-bim-joncadella.png": {
+  "images/misc/07-masonry-1_02_scan-to-bim-joncadella.png": {
     "w": 937,
     "h": 512,
     "variants": [
       {
-        "src": "images/misc/scan-to-bim-joncadella@480w.webp",
+        "src": "images/misc/07-masonry-1_02_scan-to-bim-joncadella@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/scan-to-bim-joncadella@800w.webp",
+        "src": "images/misc/07-masonry-1_02_scan-to-bim-joncadella@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/scan-to-bim-joncadella@937w.webp",
+        "src": "images/misc/07-masonry-1_02_scan-to-bim-joncadella@937w.webp",
         "w": 937
       }
     ]
   },
-  "images/misc/selected_tfg-1.png": {
+  "images/misc/06-tfg-eng_01_selected_tfg-1.png": {
     "w": 1198,
     "h": 1227,
     "variants": [
       {
-        "src": "images/misc/selected_tfg-1@480w.webp",
+        "src": "images/misc/06-tfg-eng_01_selected_tfg-1@480w.webp",
         "w": 480
       },
       {
-        "src": "images/misc/selected_tfg-1@800w.webp",
+        "src": "images/misc/06-tfg-eng_01_selected_tfg-1@800w.webp",
         "w": 800
       },
       {
-        "src": "images/misc/selected_tfg-1@1198w.webp",
+        "src": "images/misc/06-tfg-eng_01_selected_tfg-1@1198w.webp",
         "w": 1198
       }
     ]

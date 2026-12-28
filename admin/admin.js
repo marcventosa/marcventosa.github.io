@@ -2,8 +2,12 @@
 
 const $ = (sel) => document.querySelector(sel);
 
-let state = null; // { projects, manifest, fragments:{id:[...]}, images:{id:[...]}, orphans }
+let state = null; // { projects, misc, manifest, fragments:{id:[...]}, images:{id:[...]}, orphans }
 let currentId = null;
+let miscMode = false;
+let selectedMiscGroup = 0;
+let miscDirty = false;
+let miscNeedsSeo = false;
 let uploadMode = 'library';
 const adminChannel = 'BroadcastChannel' in window ? new BroadcastChannel('portfolio-admin') : null;
 
@@ -153,6 +157,9 @@ function labelToIndex(label) {
   return m ? parseInt(m[1], 10) - 1 : null;
 }
 
+function activeId() {
+  return miscMode ? 'misc' : currentId;
+}
 function project() {
   return state.projects.find((p) => p.id === currentId);
 }
@@ -160,8 +167,15 @@ function frags() {
   if (!state.fragments[currentId]) state.fragments[currentId] = [];
   return state.fragments[currentId];
 }
+function miscGroups() {
+  if (!Array.isArray(state.misc)) state.misc = [];
+  return state.misc;
+}
+function miscLibrary() {
+  return (state.images && state.images.misc) || [];
+}
 function library() {
-  return state.images[currentId] || [];
+  return (state.images && state.images[activeId()]) || [];
 }
 
 function readFileAsDataURL(file) {
@@ -177,9 +191,13 @@ function readFileAsDataURL(file) {
 
 async function loadState() {
   state = await api('/admin-api/state');
+  if (!Array.isArray(state.misc)) state.misc = [];
+  if (!state.images) state.images = {};
+  if (!Array.isArray(state.images.misc)) state.images.misc = [];
   resolveLinks();
   const ids = state.projects.map((p) => p.id);
   if (!ids.includes(currentId)) currentId = ids[0] || null;
+  if (selectedMiscGroup >= state.misc.length) selectedMiscGroup = Math.max(0, state.misc.length - 1);
   renderAll();
 }
 
@@ -196,12 +214,28 @@ function resolveLinks() {
 function renderAll() {
   renderProjectList();
   renderOrphans();
+  applyModeVisibility();
   renderGallery();
+  renderMisc();
   renderFragments();
   renderLibrary();
   renderPdfs();
   syncHiddenCheckbox();
   syncBusyButtons();
+}
+
+function applyModeVisibility() {
+  $('#misc-panel').classList.toggle('hidden', !miscMode);
+  $('#gallery-panel').classList.toggle('hidden', miscMode);
+  $('#fragments-panel').classList.toggle('hidden', miscMode);
+  $('#pdfs-panel').classList.toggle('hidden', miscMode);
+  $('#btn-misc').classList.toggle('active', miscMode);
+  const hint = $('#library-hint');
+  if (hint) {
+    hint.innerHTML = miscMode
+      ? 'Images in <code>images/misc/</code>. "＋" appends to the selected misc group (or creates one); "🗑" deletes the file + WebP variants and removes it from misc.'
+      : 'Images in <code>images/&lt;project&gt;/</code>. "＋" appends to gallery; "🗑" deletes the file + WebP variants.';
+  }
 }
 
 // ---- Project list / hidden / orphans ----
@@ -214,7 +248,7 @@ function renderProjectList() {
     li.className = 'project-row';
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'project-item' + (p.id === currentId ? ' active' : '');
+    b.className = 'project-item' + (!miscMode && p.id === currentId ? ' active' : '');
     b.dataset.id = p.id;
     b.textContent = (p.label || p.id.toUpperCase()) + (p.hidden ? ' · hidden' : '');
     b.title = p.id;
@@ -906,6 +940,332 @@ function toggleRawJson(li, idx) {
   editor.append(ta, apply, cancel);
 }
 
+// ---- Misc collage panel ----
+
+function miscImageUrl(rel) {
+  const cropEntry = state.crops && state.crops[rel];
+  if (cropEntry && cropEntry.output) return urlForRel(cropEntry.output);
+  return urlForRel(rel);
+}
+
+function markMiscDirty() {
+  miscDirty = true;
+  markDirty();
+}
+
+function uniqueMiscProject() {
+  const used = new Set(miscGroups().map((g) => g.project).filter(Boolean));
+  let n = miscGroups().length + 1;
+  let name = 'misc-' + n;
+  while (used.has(name)) {
+    n += 1;
+    name = 'misc-' + n;
+  }
+  return name;
+}
+
+function miscGroupSummary(group) {
+  const count = Array.isArray(group.images) ? group.images.length : 0;
+  const caption = group.caption ? ' · ' + group.caption : '';
+  return (group.project || '(no project)') + ' · ' + count + ' image' + (count === 1 ? '' : 's') + caption;
+}
+
+function selectMiscGroup(index) {
+  selectedMiscGroup = index;
+  document.querySelectorAll('#misc-group-list .misc-group').forEach((el, i) => {
+    el.classList.toggle('selected', i === index);
+  });
+}
+
+function renderMisc() {
+  const list = $('#misc-group-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const groups = miscGroups();
+  if (!groups.length) {
+    list.innerHTML = '<li class="empty">No misc groups. Add one above or press "＋" on an image in the library.</li>';
+    return;
+  }
+  groups.forEach((group, gi) => list.appendChild(buildMiscGroup(group, gi)));
+}
+
+function buildMiscGroup(group, gi) {
+  const li = document.createElement('li');
+  li.className = 'misc-group' + (gi === selectedMiscGroup ? ' selected' : '');
+  li.addEventListener('click', () => selectMiscGroup(gi));
+  li.addEventListener('focusin', () => selectMiscGroup(gi));
+
+  const head = document.createElement('div');
+  head.className = 'entry-head';
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  badge.textContent = 'GROUP ' + (gi + 1);
+  const summary = document.createElement('span');
+  summary.className = 'summary';
+  summary.textContent = miscGroupSummary(group);
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.append(
+    btn('↑', () => moveMiscGroup(gi, -1)),
+    btn('↓', () => moveMiscGroup(gi, 1)),
+    btn('✎', () => toggleMiscRawJson(li, gi)),
+    btn('✕', () => removeMiscGroup(gi))
+  );
+  head.append(badge, summary, actions);
+  li.appendChild(head);
+
+  const grid = document.createElement('div');
+  grid.className = 'editor-grid misc-group-grid';
+
+  const projectInput = document.createElement('input');
+  projectInput.type = 'text';
+  projectInput.value = group.project || '';
+  projectInput.placeholder = 'misc group id';
+  projectInput.addEventListener('input', () => {
+    const value = projectInput.value.trim();
+    if (value) group.project = value;
+    else delete group.project;
+    summary.textContent = miscGroupSummary(group);
+    markMiscDirty();
+  });
+  grid.appendChild(field('Group id', projectInput));
+
+  const captionInput = document.createElement('textarea');
+  captionInput.rows = 2;
+  captionInput.value = group.caption || '';
+  captionInput.placeholder = 'Caption shown on hover (Catalan)';
+  captionInput.addEventListener('input', () => {
+    const value = captionInput.value.trim();
+    if (value) group.caption = captionInput.value;
+    else delete group.caption;
+    summary.textContent = miscGroupSummary(group);
+    markMiscDirty();
+  });
+  grid.appendChild(field('Caption', captionInput));
+  li.appendChild(grid);
+
+  const imgList = document.createElement('ul');
+  imgList.className = 'misc-images';
+  const images = Array.isArray(group.images) ? group.images : (group.images = []);
+  if (!images.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'No images in this group yet.';
+    imgList.appendChild(empty);
+  } else {
+    images.forEach((image, ii) => imgList.appendChild(buildMiscImageRow(group, gi, image, ii)));
+  }
+  li.appendChild(imgList);
+
+  const addRow = document.createElement('div');
+  addRow.className = 'misc-add-row';
+  const select = document.createElement('select');
+  select.innerHTML = '<option value="">Choose an image from images/misc/…</option>';
+  for (const name of miscLibrary()) {
+    const option = document.createElement('option');
+    option.value = name;
+    option.textContent = name;
+    select.appendChild(option);
+  }
+  const addBtn = btn('+ Add image', () => {
+    if (!select.value) return;
+    images.push({ src: 'images/misc/' + select.value });
+    renderMisc();
+    markMiscDirty();
+  });
+  addBtn.disabled = !select.value;
+  select.addEventListener('change', () => {
+    addBtn.disabled = !select.value;
+  });
+  addRow.append(select, addBtn);
+  li.appendChild(addRow);
+
+  const json = document.createElement('div');
+  json.className = 'json-editor';
+  li.appendChild(json);
+  return li;
+}
+
+function buildMiscImageRow(group, gi, image, ii) {
+  const li = document.createElement('li');
+  li.className = 'misc-img-row';
+
+  const thumb = document.createElement('img');
+  thumb.className = 'misc-thumb';
+  thumb.loading = 'lazy';
+  thumb.src = miscImageUrl(image.src);
+  thumb.alt = '';
+  thumb.title = 'Click to enlarge';
+  thumb.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openLightbox(miscImageUrl(image.src));
+  });
+
+  const name = document.createElement('span');
+  name.className = 'misc-img-name';
+  name.textContent = srcToFilename(image.src);
+  name.title = image.src;
+
+  const controls = document.createElement('div');
+  controls.className = 'misc-img-controls';
+
+  const bwLbl = document.createElement('label');
+  bwLbl.className = 'check misc-check';
+  const bw = document.createElement('input');
+  bw.type = 'checkbox';
+  bw.checked = !!image.bw;
+  bw.addEventListener('change', () => {
+    if (bw.checked) image.bw = true;
+    else delete image.bw;
+    markMiscDirty();
+  });
+  bwLbl.append(bw, document.createTextNode('B&W'));
+
+  const contrast = document.createElement('input');
+  contrast.type = 'number';
+  contrast.min = 50;
+  contrast.max = 400;
+  contrast.placeholder = 'contrast';
+  contrast.title = 'Contrast around 100 (empty = none)';
+  contrast.value = image.contrast != null ? image.contrast : '';
+  contrast.addEventListener('input', () => {
+    if (contrast.value.trim() === '') {
+      delete image.contrast;
+    } else {
+      const v = Math.max(50, Math.min(400, Math.round(Number(contrast.value) || 100)));
+      if (v === 100) delete image.contrast;
+      else image.contrast = v;
+    }
+    markMiscDirty();
+  });
+
+  const threshold = document.createElement('input');
+  threshold.type = 'number';
+  threshold.min = 0;
+  threshold.max = 99;
+  threshold.placeholder = 'threshold';
+  threshold.title = 'Black threshold 0–99 (empty = off)';
+  threshold.value = image.threshold != null ? image.threshold : '';
+  threshold.addEventListener('input', () => {
+    if (threshold.value.trim() === '') {
+      delete image.threshold;
+    } else {
+      const v = Math.max(0, Math.min(99, Math.round(Number(threshold.value) || 0)));
+      if (v === 0) delete image.threshold;
+      else image.threshold = v;
+    }
+    markMiscDirty();
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  actions.append(
+    btn('↑', () => moveMiscImage(gi, ii, -1)),
+    btn('↓', () => moveMiscImage(gi, ii, 1)),
+    btn('✕', () => {
+      const idx = miscGroups()[gi]?.images.indexOf(image);
+      if (idx == null || idx < 0) return;
+      miscGroups()[gi].images.splice(idx, 1);
+      renderMisc();
+      markMiscDirty();
+    })
+  );
+
+  controls.append(bwLbl, contrast, threshold, actions);
+  li.append(thumb, name, controls);
+  return li;
+}
+
+function moveMiscGroup(index, delta) {
+  const groups = miscGroups();
+  const to = index + delta;
+  if (to < 0 || to >= groups.length) return;
+  [groups[index], groups[to]] = [groups[to], groups[index]];
+  if (selectedMiscGroup === index) selectedMiscGroup = to;
+  else if (selectedMiscGroup === to) selectedMiscGroup = index;
+  renderMisc();
+  markMiscDirty();
+}
+
+function moveMiscImage(gi, ii, delta) {
+  const images = miscGroups()[gi]?.images;
+  if (!Array.isArray(images)) return;
+  const to = ii + delta;
+  if (to < 0 || to >= images.length) return;
+  [images[ii], images[to]] = [images[to], images[ii]];
+  renderMisc();
+  markMiscDirty();
+}
+
+async function removeMiscGroup(gi) {
+  const ok = await askConfirm({
+    title: 'Remove misc group',
+    text: 'Remove this group and its image references from misc.json? Files stay on disk.',
+    actionLabel: 'Remove'
+  });
+  if (!ok) return;
+  miscGroups().splice(gi, 1);
+  if (selectedMiscGroup >= miscGroups().length) {
+    selectedMiscGroup = Math.max(0, miscGroups().length - 1);
+  }
+  renderMisc();
+  markMiscDirty();
+}
+
+function addMiscGroup() {
+  miscGroups().push({ project: uniqueMiscProject(), caption: '', images: [] });
+  selectedMiscGroup = miscGroups().length - 1;
+  renderMisc();
+  markMiscDirty();
+}
+
+function appendImageToMisc(name) {
+  const groups = miscGroups();
+  if (!groups.length || !groups[selectedMiscGroup]) {
+    groups.push({ project: uniqueMiscProject(), caption: '', images: [] });
+    selectedMiscGroup = groups.length - 1;
+  }
+  const group = groups[selectedMiscGroup];
+  if (!Array.isArray(group.images)) group.images = [];
+  group.images.push({ src: 'images/misc/' + name });
+  renderMisc();
+  markMiscDirty();
+}
+
+function toggleMiscRawJson(li, gi) {
+  const editor = li.querySelector('.json-editor');
+  if (!editor) return;
+  if (editor.style.display === 'block') {
+    editor.style.display = 'none';
+    editor.innerHTML = '';
+    return;
+  }
+  editor.style.display = 'block';
+  editor.innerHTML = '';
+  const group = miscGroups()[gi];
+  const ta = document.createElement('textarea');
+  ta.value = JSON.stringify(group, null, 2);
+  ta.rows = 10;
+  ta.spellcheck = false;
+  const apply = btn('Apply', () => {
+    try {
+      const parsed = JSON.parse(ta.value);
+      if (!parsed || typeof parsed !== 'object') throw new Error('group must be an object');
+      if (!Array.isArray(parsed.images)) parsed.images = [];
+      miscGroups()[gi] = parsed;
+      renderMisc();
+      markMiscDirty();
+    } catch (e) {
+      alert('Invalid JSON: ' + e.message);
+    }
+  });
+  const cancel = btn('Close', () => {
+    editor.style.display = 'none';
+    editor.innerHTML = '';
+  });
+  editor.append(ta, apply, cancel);
+}
+
 // ---- Fragments panel ----
 
 function renderFragments() {
@@ -1147,23 +1507,32 @@ function swapEntryLinks(a, b) {
 function renderLibrary() {
   const list = $('#library-list');
   list.innerHTML = '';
+  const active = activeId();
   const imgs = library();
   if (!imgs.length) {
-    list.innerHTML = '<li class="empty">No images in this project folder.</li>';
+    list.innerHTML = '<li class="empty">No images in this folder.</li>';
     return;
   }
   for (const name of imgs) {
-    const sourceKey = 'images/' + currentId + '/' + name;
+    const sourceKey = 'images/' + active + '/' + name;
     const cropEntry = state.crops && state.crops[sourceKey];
     const li = document.createElement('li');
     li.className = 'library-item' + (cropEntry ? ' cropped' : '');
     const im = document.createElement('img');
-    im.src = cropEntry && cropEntry.output ? urlForRel(cropEntry.output) : imgUrl(currentId, name);
+    im.src = cropEntry && cropEntry.output ? urlForRel(cropEntry.output) : imgUrl(active, name);
     im.loading = 'lazy';
     im.width = 90;
     const span = document.createElement('span');
     span.textContent = name;
-    const addBtn = btn('＋', () => { project().gallery.push({ src: sourceKey, alt: name }); renderGallery(); markDirty(); });
+    const addBtn = btn('＋', () => {
+      if (miscMode) {
+        appendImageToMisc(name);
+      } else {
+        project().gallery.push({ src: sourceKey, alt: name });
+        renderGallery();
+        markDirty();
+      }
+    });
     const delBtn = btn('🗑', () => deleteImage(name));
     const buttons = [];
     if (/\.(png|jpe?g|webp|gif)$/i.test(name)) {
@@ -1186,7 +1555,8 @@ function cropClamp(value, min, max) {
 }
 
 async function openCropEditor(filename) {
-  if (!currentId || !filename) return;
+  const active = activeId();
+  if (!active || !filename) return;
   // Refresh the crop map first: another admin tab or a PDF regeneration may
   // have changed it since this page loaded.
   try {
@@ -1199,7 +1569,7 @@ async function openCropEditor(filename) {
   } catch {
     // keep the local state
   }
-  const sourceKey = 'images/' + currentId + '/' + filename;
+  const sourceKey = 'images/' + active + '/' + filename;
   const existing = state.crops && state.crops[sourceKey];
   const modal = $('#crop-modal');
   const img = $('#crop-img');
@@ -1214,7 +1584,7 @@ async function openCropEditor(filename) {
     : { x: 0, y: 0, w: 1, h: 1 };
 
   cropEditor = {
-    projectId: currentId,
+    projectId: active,
     filename,
     sourceKey,
     existing: !!existing,
@@ -1231,7 +1601,7 @@ async function openCropEditor(filename) {
   const loaded = new Promise((resolve) => {
     img.onload = () => resolve();
     img.onerror = () => resolve();
-    img.src = imgUrl(currentId, filename);
+    img.src = imgUrl(active, filename);
     if (img.complete && img.naturalWidth) resolve();
   });
   loaded.then(() => {
@@ -1450,11 +1820,15 @@ async function refreshDerivedState() {
     state.manifest = fresh.manifest || state.manifest;
     state.images = fresh.images || state.images;
     if (fresh.pdfs) state.pdfs = fresh.pdfs;
+    if (fresh.misc && !miscDirty) state.misc = fresh.misc;
     renderLibrary();
     renderPdfs();
     const active = document.activeElement;
-    const editingEntry = active && active.closest && active.closest('#gallery-list');
-    if (!editingEntry) renderGallery();
+    const editingEntry = active && active.closest && (active.closest('#gallery-list') || active.closest('#misc-panel'));
+    if (!editingEntry) {
+      renderGallery();
+      renderMisc();
+    }
   } catch {
     // ignore transient errors
   }
@@ -1604,9 +1978,25 @@ async function saveAll(opts = {}) {
           delete e.__frag;
         }
       }
-      await api('/admin-api/projects', { projects: clean });
+      const withSeo = !silent;
+      await api('/admin-api/projects', { projects: clean, seo: withSeo });
       if (currentId) {
-        await api('/admin-api/text', { projectId: currentId, fragments: frags(), translate });
+        await api('/admin-api/text', { projectId: currentId, fragments: frags(), translate, seo: withSeo });
+      }
+      if (miscDirty || (miscNeedsSeo && withSeo)) {
+        const cleanMisc = JSON.parse(JSON.stringify(state.misc || []));
+        const result = await api('/admin-api/misc', { groups: cleanMisc, seo: withSeo });
+        miscDirty = false;
+        miscNeedsSeo = !withSeo;
+        if (result && result.renamed) {
+          const fresh = await api('/admin-api/state');
+          state.misc = Array.isArray(fresh.misc) ? fresh.misc : state.misc;
+          state.images = fresh.images || state.images;
+          state.manifest = fresh.manifest || state.manifest;
+          state.crops = fresh.crops || state.crops;
+          renderMisc();
+          renderLibrary();
+        }
       }
     } while (dirty);
     status(translate ? 'Saved (translated in background)' : (silent ? 'Auto-saved' : 'Saved'));
@@ -1673,6 +2063,7 @@ async function runSeo() {
   status('Refreshing SEO…');
   try {
     const r = await api('/admin-api/seo', {});
+    if (r.code === 0) miscNeedsSeo = false;
     const detail = (r.error || r.output || '').trim().split('\n').filter(Boolean).slice(-2).join(' · ');
     status(
       r.code === 0 ? 'SEO refreshed' + (detail ? ': ' + detail : '') : 'SEO failed (code ' + r.code + '): ' + detail,
@@ -1686,7 +2077,7 @@ async function runSeo() {
 
 async function uploadOne(file) {
   const dataUrl = await readFileAsDataURL(file);
-  return api('/admin-api/upload', { projectId: currentId, filename: file.name, dataUrl });
+  return api('/admin-api/upload', { projectId: activeId(), filename: file.name, dataUrl });
 }
 
 async function handleUpload(files, mode) {
@@ -1730,7 +2121,7 @@ async function deleteImage(filename) {
   setBusy(true);
   status('Deleting…');
   try {
-    await api('/admin-api/delete-image', { projectId: currentId, filename });
+    await api('/admin-api/delete-image', { projectId: activeId(), filename });
     await loadState();
     status('Deleted ' + filename);
   } catch (e) {
@@ -1893,9 +2284,15 @@ async function saveGlossary() {
 $('#project-list').addEventListener('click', (e) => {
   const btn = e.target.closest('.project-item');
   if (!btn) return;
+  setMiscMode(false);
   currentId = btn.dataset.id;
   renderAll();
 });
+$('#btn-misc').addEventListener('click', () => {
+  setMiscMode(true);
+  renderAll();
+});
+$('#btn-add-misc-group').addEventListener('click', addMiscGroup);
 $('#project-hidden').addEventListener('change', (e) => {
   const p = project();
   if (!p) return;
@@ -1993,11 +2390,26 @@ if (adminChannel) {
   });
 }
 
+function setMiscMode(on) {
+  miscMode = !!on;
+  try {
+    sessionStorage.setItem('admin-misc-mode', miscMode ? '1' : '0');
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
 function openUpload(mode) {
   uploadMode = mode;
   if (mode === 'dual' || mode === 'library') $('#file-input').setAttribute('multiple', '');
   else $('#file-input').removeAttribute('multiple');
   $('#file-input').click();
+}
+
+try {
+  miscMode = sessionStorage.getItem('admin-misc-mode') === '1';
+} catch {
+  miscMode = false;
 }
 
 loadState().catch((e) => status('Could not load state: ' + e.message, true));

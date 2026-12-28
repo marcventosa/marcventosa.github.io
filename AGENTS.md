@@ -261,17 +261,28 @@ Cos del text. Pot tenir $paraules en cursiva$ i diversos paràgrafs.
   "project": "fab-catenari",
   "caption": "Text en català (NO es tradueix)",
   "images": [
-    { "src": "images/misc/fab-catenari.jpeg" },
-    { "src": "images/misc/right-stand.jpg", "bw": true },
-    { "src": "images/misc/x.png", "contrast": 120 }
+    { "src": "images/misc/01-fab-catenari_01_fab-catenari.jpeg" },
+    { "src": "images/misc/01-fab-catenari_02_right-stand.jpg", "bw": true },
+    { "src": "images/misc/01-fab-catenari_03_x.png", "contrast": 120 }
   ]
 }
 ```
 
+- **Ordre jeràrquic**: l'ordre de l'array de grups és l'ordre dels grups; l'ordre
+  d'`images[]` és l'ordre de rotació dins del grup (la primera imatge Fixa la
+  mida inicial de la targeta). Es pot editar des de l'admin, panell **Misc
+  (:~})**: reordenar grups i imatges (↑/↓), editar `project`/`caption`, afegir o
+  treure imatges de la llibreria, B/N, contrast, threshold i JSON cru.
+- **Noms de fitxer ordenats** a `images/misc/`: el backend reanomena
+  automàticament els originals i els seus variants `@...webp` amb el prefix
+  `NN-grup_NN_nom-original.ext` (p. ex. `01-fab-catenari_02_right-stand.jpg`),
+  i actualitza `misc.json`, `public/misc.json`, `images-manifest.json` i els
+  crops. Així la carpeta ordenada alfabèticament coincideix amb la jerarquia.
 - Col·lagen flotant: posicions absolutes aleatòries, overlap màxim ~35 %,
   animació de flotació contínua, rotació d'imatges cada 2-4 s.
 - Les llegendes (`caption`) són només en català; `misc-loader.js` no té i18n.
   Si es volen traduir, cal afegir un `misc.en.json` o camps per idioma.
+- Els grups sense imatges s'ignoren al render (`misc-loader.js`).
 
 ---
 
@@ -411,10 +422,19 @@ substituir mai una traducció existent**.
 - Funcions: llista de projectes, galeria (afegir imatge / imatge+imatge /
   imatge+text, reordenar, editar JSON), filtres (B/N, contrast, threshold,
   negatiu, color, brillantor, marge), fragments `text.txt`, llibreria d'imatges
-  (pujar/esborrar), glossari, desar, optimitzar, traduir, **Refresh SEO**.
-- Endpoints: `/admin-api/state`, `/projects`, `/text`, `/glossary`,
+  (pujar/esborrar), **Misc (:~})** (grups jeràrquics → imatges, reordenar, caption,
+  filtres, afegir/treure imatges), glossari, desar, optimitzar, traduir,
+  **Refresh SEO**.
+- Endpoints: `/admin-api/state`, `/projects`, `/misc`, `/text`, `/glossary`,
   `/create-project`, `/upload`, `/delete-image`, `/optimize`, `/translate`,
   `/migrate`, `/seo`.
+- **Misc**: `POST /admin-api/misc` escriu `misc.json` i `public/misc.json`,
+  reanomena els fitxers de `images/misc/` segons la jerarquia i actualitza
+  manifest/crops. L'autosave silenciós envia `seo: false` (i `projects`/`text`
+  també) per evitar recàrregues de Vite mentre s'edita; el botó **Save** i
+  **Refresh SEO** regeneren SEO/sitemap. `vite.config.js` ignora
+  `public/**`, `images/**`, `images-manifest.json` i `image-crops.json` al
+  watcher perquè els autosaves no recarreguin l'admin.
 - En desar projectes: els visibles van a **`projects.json` i
   `public/projects.json`**; els que tenen `hidden: true` van a
   **`_local/hidden-projects.json`** (gitignored) i la seva carpeta

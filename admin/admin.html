@@ -21,6 +21,11 @@
       </section>
 
       <section class="side-section">
+        <h2>Misc (:~}</h2>
+        <button id="btn-misc" class="ghost">Edit misc collage</button>
+      </section>
+
+      <section class="side-section">
         <h2>Actions</h2>
         <button id="btn-save" class="primary">Save</button>
         <button id="btn-optimize">Optimize images</button>
@@ -33,6 +38,17 @@
     </aside>
 
     <main>
+      <section class="panel hidden" id="misc-panel">
+        <div class="panel-head">
+          <h2>Misc collage <code>misc.json</code></h2>
+          <div class="row">
+            <button id="btn-add-misc-group">+ Group</button>
+          </div>
+        </div>
+        <p class="hint">Hierarchy: <strong>groups</strong> (top-level cards) → <strong>images</strong> (rotation order inside each card; the first image sets the card). Use ↑/↓ to reorder groups and images. Captions stay in Catalan; hover a card on the site to see it. Changes autosave to <code>misc.json</code> + <code>public/misc.json</code>.</p>
+        <ul id="misc-group-list"></ul>
+      </section>
+
       <section class="panel" id="gallery-panel">
         <div class="panel-head">
           <h2>Gallery entries</h2>
@@ -65,7 +81,7 @@
             <button id="btn-upload">Upload image(s)</button>
           </div>
         </div>
-        <p class="hint">Images in <code>images/&lt;project&gt;/</code>. "＋" appends to gallery; "🗑" deletes the file + WebP variants.</p>
+        <p class="hint" id="library-hint">Images in <code>images/&lt;project&gt;/</code>. "＋" appends to gallery; "🗑" deletes the file + WebP variants.</p>
         <ul id="library-list"></ul>
       </section>
 

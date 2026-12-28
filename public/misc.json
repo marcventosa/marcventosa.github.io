@@ -3,61 +3,107 @@
     "project": "fab-catenari",
     "caption": "Fabricació d'un arc i suports catenaris transportables i muntables a partir de tauler d'aglomerat. Màquina: CNC afab Gràcia",
     "images": [
-      { "src": "images/misc/fab-catenari.jpeg" },
-      { "src": "images/misc/right-stand.jpg", "bw": true},
-      { "src": "images/misc/altar-catenari.jpg", "bw": true},
-      { "src": "images/misc/left-stand.jpg","bw": true }
+      {
+        "src": "images/misc/01-fab-catenari_01_fab-catenari.jpeg"
+      },
+      {
+        "src": "images/misc/01-fab-catenari_02_right-stand.jpg",
+        "bw": true
+      },
+      {
+        "src": "images/misc/01-fab-catenari_03_altar-catenari.jpg",
+        "bw": true
+      },
+      {
+        "src": "images/misc/01-fab-catenari_04_left-stand.jpg",
+        "bw": true
+      }
     ]
   },
   {
     "project": "clarisses",
     "caption": "Maqueta d'encavallada per la nova coberta. Nova biblioteca Arenys de Mar. Fotografia i projecte: h3o",
     "images": [
-      { "src": "images/misc/maqueta-clarisses_Mesa de trabajo 1.png", "bw": true },
-      { "src": "images/misc/0047_Les-Clarisses_Arenys-de-Mar_19.gif" }
+      {
+        "src": "images/misc/02-clarisses_01_maqueta-clarisses_Mesa de trabajo 1.png",
+        "bw": true
+      },
+      {
+        "src": "images/misc/02-clarisses_02_0047_Les-Clarisses_Arenys-de-Mar_19.gif"
+      }
     ]
   },
   {
     "project": "espelmes-cas",
     "caption": "Orígens: desenvolupament gràfic per a l'història de quatre famílies a través de les aromes.",
     "images": [
-      { "src": "images/misc/general-espelmes.jpg" },
-      { "src": "images/misc/menorc.jpg","bw": true },
-      { "src": "images/misc/pirineus.jpg","bw": true },
-      { "src": "images/misc/italy.jpg","bw": true },
-      { "src": "images/misc/calamocha.jpg", "bw": true}
+      {
+        "src": "images/misc/03-espelmes-cas_01_general-espelmes.jpg"
+      },
+      {
+        "src": "images/misc/03-espelmes-cas_02_menorc.jpg",
+        "bw": true
+      },
+      {
+        "src": "images/misc/03-espelmes-cas_03_pirineus.jpg",
+        "bw": true
+      },
+      {
+        "src": "images/misc/03-espelmes-cas_04_italy.jpg",
+        "bw": true
+      },
+      {
+        "src": "images/misc/03-espelmes-cas_05_calamocha.jpg",
+        "bw": true
+      }
     ]
   },
   {
     "project": "data-strings",
     "caption": "Coordinació d'instal·lació interactiva per al 50è aniversari de l'Escola de Camins.",
     "images": [
-      { "src": "images/misc/datastrings-mv-2.jpeg" },
-      { "src": "images/misc/datastrings-mv-1.jpeg", "bw": true }
-
+      {
+        "src": "images/misc/04-data-strings_01_datastrings-mv-2.jpeg"
+      },
+      {
+        "src": "images/misc/04-data-strings_02_datastrings-mv-1.jpeg",
+        "bw": true
+      }
     ]
   },
   {
     "project": "parc03",
     "caption": "Proposta PARC03 - sismografia d'una identitat",
     "images": [
-      { "src": "images/misc/parc03-1.png" },
-      { "src": "images/misc/parc03-2.jpeg","bw": true }
+      {
+        "src": "images/misc/05-parc03_01_parc03-1.png"
+      },
+      {
+        "src": "images/misc/05-parc03_02_parc03-2.jpeg",
+        "bw": true
+      }
     ]
   },
   {
     "project": "tfg-eng",
     "caption": "Data pipeline for structural models of cable net systems",
     "images": [
-      { "src": "images/misc/selected_tfg-1.png" }
+      {
+        "src": "images/misc/06-tfg-eng_01_selected_tfg-1.png"
+      }
     ]
   },
   {
     "project": "masonry-1",
     "caption": "Semantic digital twins for masonry bridges: Structuring geometrical, material and assessment field data",
     "images": [
-      { "src": "images/misc/mapping-masonry.png", "bw": true },
-      { "src": "images/misc/scan-to-bim-joncadella.png" }
+      {
+        "src": "images/misc/07-masonry-1_01_mapping-masonry.png",
+        "bw": true
+      },
+      {
+        "src": "images/misc/07-masonry-1_02_scan-to-bim-joncadella.png"
+      }
     ]
   }
 ]
