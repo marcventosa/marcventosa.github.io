@@ -26,6 +26,12 @@ individual, cap PDF, cap projecte `hidden`.
   i el treu de les còpies públiques.
 - **PDFs**: `pdfs/` i `*.pdf` gitignored; mai a GitHub. `robots.txt` també els
   bloqueja. Cap referència a PDFs a `projects.json`/`misc.json`.
+- **Favicon**: `favicon.ico` a l'arrel (i còpia a `public/`), PNG 32×32,
+  48×48, 192×192 i 180×180 (apple-touch) a `images/`, i SVG a
+  `images/favicon_Mesa de trabajo 1.svg`. Els enllaços del `<head>` són
+  relatius, els genera `npm run seo` (bloc SEO) i es mantenen entre
+  regeneracions, de manera que Google els pot rastrejar també en un
+  subdirectori de GitHub Pages.
 - **Admin i `dist/`**: porten `<meta name="robots" content="noindex, nofollow">`
   i són bloquejats a `robots.txt` (no s'indexen com a pàgines).
 
@@ -46,6 +52,13 @@ individual, cap PDF, cap projecte `hidden`.
    - `<title>`, `meta description`, `robots`, `canonical`, `hreflang`
      (`x-default`), Open Graph, Twitter Card i `og:image` (`images/og-image.jpg`,
      1200×630).
+   - Favicon: `favicon.ico` (16/32/48) a l'arrel (i còpia a `public/`), PNG
+     32×32, 48×48, 180×180 (apple-touch) i 192×192, i SVG
+     (`images/favicon_Mesa de trabajo 1.svg`). Els enllaços són **relatius**
+     (funcionen també si el lloc viu en un subdirectori de GitHub Pages),
+     es regeneren dins del bloc SEO (no es perden amb `npm run seo`) i els
+     fitxers han d'existir perquè Google els pugui rastrejar; si en falta cap,
+     el script avisa per consola. `robots.txt` els permet (`Allow: /`).
    - JSON-LD: `Person` (nom, `alternateName`, `jobTitle`, `alumniOf`,
      `knowsAbout`, `sameAs`), `WebSite`, `ProfilePage` i `ItemList` de projectes.
    - Resum HTML estàtic `.sr-only` amb bio, formació, projectes (primer

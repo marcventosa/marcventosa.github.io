@@ -3,7 +3,7 @@
      viewBox="0 0 480 480" style="enable-background:new 0 0 480 480;" xml:space="preserve">
 <style type="text/css">
     path {
-        fill: var(--accent-color, yellow);
+        fill: yellow;
     }
 </style>
 <g>

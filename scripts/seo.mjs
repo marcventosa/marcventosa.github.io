@@ -30,10 +30,10 @@ const OG_IMAGE_REL = 'images/og-image.jpg';
 const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 
 const TITLE = 'ventosa san martino';
-const SEO_TITLE = 'Marc Ventosa San Martino — Arquitectura i Enginyeria';
-const DESCRIPTION =
-  "Marc Ventosa San Martino — arquitectura i enginyeria. Projectes d'arquitectura, enginyeria civil, patrimoni, ponts, maquetes i construcció. UPC / KU Leuven.";
+const SEO_TITLE = 'Portfoli Marc Ventosa San Martino. Arquitectura i Enginyeria';
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
+const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Arquitectura i enginyeria.`;
+const DESCRIPTION_TAIL = 'UPC / KU Leuven.';
 const EMAIL = 'marc.ventosa@estudiantat.upc.edu';
 const LINKEDIN = 'https://linkedin.com/in/marc-ventosa';
 
@@ -104,6 +104,12 @@ const plainText = (value) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+const stripSeparatorDashes = (value) =>
+  String(value ?? '')
+    .replace(/\s+[—–-]\s+/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 const richText = (value) => {
   const escaped = escapeHtml(value);
   return escaped.replace(/\$([^$]+)\$/g, '<em>$1</em>');
@@ -162,6 +168,12 @@ function projectLabel(project) {
   return project.label || String(project.id).toUpperCase();
 }
 
+function buildDescription(projects) {
+  const labels = projects.map(projectLabel).filter(Boolean);
+  if (!labels.length) return `${DESCRIPTION_BASE} ${DESCRIPTION_TAIL}`;
+  return `${DESCRIPTION_BASE} Projectes: ${labels.join(', ')}. ${DESCRIPTION_TAIL}`;
+}
+
 function resolveImageAsset(src, manifest) {
   const clean = String(src || '').replace(/\\/g, '/').replace(/^\/+/, '');
   if (!clean) return null;
@@ -207,12 +219,12 @@ async function collectPublicImages(projects, misc, manifest, hiddenIds) {
       const sources = Array.isArray(item.src) ? item.src : [item.src];
       const alts = Array.isArray(item.alt) ? item.alt : [item.alt];
       for (let i = 0; i < sources.length; i += 1) {
-        const rawAlt = plainText(alts[i] || '');
+        const rawAlt = stripSeparatorDashes(plainText(alts[i] || ''));
         const altIsFilename = !rawAlt || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(rawAlt);
         const alt = altIsFilename ? label : rawAlt;
-        const title = alt.toLowerCase().includes(label.toLowerCase()) ? alt : `${label} — ${alt}`;
+        const title = alt.toLowerCase().includes(label.toLowerCase()) ? alt : `${label}, ${alt}`;
         const caption = item.caption
-          ? `${title}. ${plainText(item.caption)}`
+          ? `${title}. ${stripSeparatorDashes(plainText(item.caption))}`
           : `${title}. Projecte de ${AUTHOR_NAME}.`;
         await addImage(sources[i], title, caption, label);
       }
@@ -225,14 +237,14 @@ async function collectPublicImages(projects, misc, manifest, hiddenIds) {
     for (const item of group?.images || []) {
       if (!item || !item.src) continue;
       const title = caption || groupName || AUTHOR_NAME;
-      const fullCaption = caption ? `${caption} — ${AUTHOR_NAME}` : `Projecte de ${AUTHOR_NAME}`;
+      const fullCaption = caption ? `${caption}. ${AUTHOR_NAME}` : `Projecte de ${AUTHOR_NAME}`;
       await addImage(item.src, title, fullCaption, groupName);
     }
   }
 
   await addImage(
     'images/dibuix-2.jpeg',
-    `Dibuix — ${AUTHOR_NAME}`,
+    `Dibuix de ${AUTHOR_NAME}`,
     `Dibuix de ${AUTHOR_NAME}`,
     'Dibuix'
   );
@@ -241,6 +253,7 @@ async function collectPublicImages(projects, misc, manifest, hiddenIds) {
 }
 
 function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
+  const description = buildDescription(projects);
   const sameAs = new Set([LINKEDIN]);
   for (const reg of profile.registres || []) {
     if (reg && reg.link) sameAs.add(reg.link);
@@ -252,18 +265,18 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     name: AUTHOR_NAME,
     alternateName: 'Marc Ventosa',
     jobTitle: 'Arquitectura i enginyeria',
-    description: DESCRIPTION,
+    description,
     url: SITE_URL,
     image: OG_IMAGE_URL,
     email: `mailto:${EMAIL}`,
     alumniOf: [
       {
         '@type': 'CollegeOrUniversity',
-        name: "Universitat Politècnica de Catalunya (UPC) — ETSECCPB, Grau en Enginyeria Civil"
+        name: "Universitat Politècnica de Catalunya (UPC), ETSECCPB, Grau en Enginyeria Civil"
       },
       {
         '@type': 'CollegeOrUniversity',
-        name: "Universitat Politècnica de Catalunya (UPC) — ETSAB, Grau en Estudis d'Arquitectura"
+        name: "Universitat Politècnica de Catalunya (UPC), ETSAB, Grau en Estudis d'Arquitectura"
       },
       { '@type': 'CollegeOrUniversity', name: 'KU Leuven' }
     ],
@@ -283,7 +296,10 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@type': 'CreativeWork',
         name: projectLabel(project),
         description: truncate(
-          [info.title, info.subtitle, info.summary].filter(Boolean).join(' — '),
+          [info.title, info.subtitle, info.summary]
+            .map((part) => stripSeparatorDashes(part))
+            .filter(Boolean)
+            .join('. '),
           500
         ),
         creator: { '@id': `${SITE_URL}#person` },
@@ -311,7 +327,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@id': `${SITE_URL}#page`,
         url: SITE_URL,
         name: SEO_TITLE,
-        description: DESCRIPTION,
+        description,
         inLanguage: 'ca',
         isPartOf: { '@id': `${SITE_URL}#website` },
         about: { '@id': `${SITE_URL}#person` },
@@ -325,25 +341,31 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
 
   return [
     `<title>${escapeHtml(TITLE)}</title>`,
-    `<meta name="description" content="${escapeHtml(DESCRIPTION)}">`,
+    `<meta name="description" content="${escapeHtml(description)}">`,
     '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">',
     `<link rel="canonical" href="${SITE_URL}">`,
     `<link rel="alternate" hreflang="x-default" href="${SITE_URL}">`,
+    '<link rel="icon" href="favicon.ico" sizes="any">',
+    '<link rel="icon" href="images/favicon-48.png" type="image/png" sizes="48x48">',
+    '<link rel="icon" href="images/favicon-192.png" type="image/png" sizes="192x192">',
+    '<link rel="icon" href="images/favicon-32.png" type="image/png" sizes="32x32">',
+    '<link rel="icon" href="images/favicon_Mesa%20de%20trabajo%201.svg" type="image/svg+xml">',
+    '<link rel="apple-touch-icon" href="images/favicon-180.png" sizes="180x180">',
     `<meta property="og:type" content="profile">`,
     `<meta property="og:site_name" content="${escapeHtml(AUTHOR_NAME)}">`,
     `<meta property="og:title" content="${escapeHtml(SEO_TITLE)}">`,
-    `<meta property="og:description" content="${escapeHtml(DESCRIPTION)}">`,
+    `<meta property="og:description" content="${escapeHtml(description)}">`,
     `<meta property="og:url" content="${SITE_URL}">`,
     `<meta property="og:image" content="${OG_IMAGE_URL}">`,
     '<meta property="og:image:type" content="image/jpeg">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${escapeHtml(`${AUTHOR_NAME} — arquitectura i enginyeria`)}">`,
+    `<meta property="og:image:alt" content="${escapeHtml(`${AUTHOR_NAME}. Arquitectura i enginyeria`)}">`,
     '<meta property="og:locale" content="ca_ES">',
     '<meta property="og:locale:alternate" content="en_US">',
     '<meta name="twitter:card" content="summary_large_image">',
     `<meta name="twitter:title" content="${escapeHtml(SEO_TITLE)}">`,
-    `<meta name="twitter:description" content="${escapeHtml(DESCRIPTION)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}">`,
     `<meta name="twitter:image" content="${OG_IMAGE_URL}">`,
     `<script type="application/ld+json">\n${jsonLd}\n</script>`
   ].join('\n');
@@ -352,7 +374,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
 function buildSeoContent({ projects, profile, profileIntro, education, misc, summaryTexts }) {
   const educationLines = String(education || '')
     .split(/\r?\n/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .map((line) => stripSeparatorDashes(line))
     .filter(Boolean);
 
   const projectHtml = [];
@@ -363,37 +385,39 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
     const metaBits = [];
     if (info.title) metaBits.push(`<strong>${escapeHtml(info.title)}</strong>`);
     if (info.subtitle) metaBits.push(escapeHtml(info.subtitle));
-    if (metaBits.length) parts.push(`<p>${metaBits.join(' — ')}</p>`);
-    if (info.summary) parts.push(`<p>${richText(info.summary)}</p>`);
+    if (metaBits.length) parts.push(`<p>${metaBits.join('. ')}</p>`);
+    if (info.summary) parts.push(`<p>${richText(stripSeparatorDashes(info.summary))}</p>`);
     projectHtml.push(`<article>\n${parts.join('\n')}\n</article>`);
   }
 
   const trajectoryHtml = (profile.trajectoria || [])
     .map((item) => {
-      const role = [item.position, item.year].filter(Boolean).join(' — ');
-      const learnings = plainText(item.learnings || '');
+      const role = stripSeparatorDashes(
+        [item.position, item.year].filter(Boolean).join(' ')
+      );
+      const learnings = stripSeparatorDashes(plainText(item.learnings || ''));
       return `<li>${escapeHtml(role)}${learnings ? `: ${escapeHtml(learnings)}` : ''}</li>`;
     })
     .join('\n');
 
   const registresHtml = (profile.registres || [])
     .map((item) => {
-      const title = plainText(item.title || '');
-      const description = plainText(item.description || '');
-      const date = plainText(item.date || '');
-      return `<li>${escapeHtml(title)}${description ? ` — ${escapeHtml(description)}` : ''}${date ? ` (${escapeHtml(date)})` : ''}</li>`;
+      const title = stripSeparatorDashes(plainText(item.title || ''));
+      const description = stripSeparatorDashes(plainText(item.description || ''));
+      const date = stripSeparatorDashes(plainText(item.date || ''));
+      return `<li>${escapeHtml(title)}${description ? `: ${escapeHtml(description)}` : ''}${date ? ` (${escapeHtml(date)})` : ''}</li>`;
     })
     .join('\n');
 
   const miscCaptions = [];
   for (const group of Array.isArray(misc) ? misc : []) {
-    const caption = plainText(group?.caption || '');
+    const caption = stripSeparatorDashes(plainText(group?.caption || ''));
     if (caption && !miscCaptions.includes(caption)) miscCaptions.push(caption);
   }
 
   const lines = [
     '<section id="seo-index" class="sr-only" aria-label="Resum del portfolio de Marc Ventosa San Martino">',
-    `<p><strong>${escapeHtml(AUTHOR_NAME)}</strong> — arquitectura i enginyeria. ${escapeHtml(plainText(profileIntro))}</p>`,
+    `<p><strong>Portfoli de ${escapeHtml(AUTHOR_NAME)}</strong>. Arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
     educationLines.length
       ? `<p>Formació: ${educationLines.map(escapeHtml).join(' · ')}</p>`
       : '',
@@ -521,9 +545,9 @@ async function main() {
     const first = blocks[0] || { title: '', subtitle: '', body: '' };
     const summary = truncate(firstParagraph(first.body), 420);
     summaryTexts.set(project.id, {
-      title: first.title,
-      subtitle: plainText(first.subtitle),
-      summary
+      title: stripSeparatorDashes(first.title),
+      subtitle: stripSeparatorDashes(plainText(first.subtitle)),
+      summary: stripSeparatorDashes(summary)
     });
   }
 
@@ -598,6 +622,19 @@ async function main() {
   }
   if (!(await fileExists(OG_IMAGE_REL))) {
     warnings.push(`${OG_IMAGE_REL} is missing; og:image would 404.`);
+  }
+  for (const icon of [
+    'favicon.ico',
+    'public/favicon.ico',
+    'images/favicon-32.png',
+    'images/favicon-48.png',
+    'images/favicon-180.png',
+    'images/favicon-192.png',
+    'images/favicon_Mesa de trabajo 1.svg'
+  ]) {
+    if (!(await fileExists(icon))) {
+      warnings.push(`${icon} is missing; favicon links would 404.`);
+    }
   }
 
   console.log(
