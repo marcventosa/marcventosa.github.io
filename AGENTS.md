@@ -518,7 +518,7 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
     imatge simple, dual (un peu per al parell) i layouts side-by-side; a mòbil
     apila el peu sota la imatge.
   - `css/layout.css`, `css/mobile.css`, `css/negative.css`: estil del peu
-    (BDO Grotesk, 0.875rem escriptori / 12px mòbil, alineat a l'esquerra,
+    (BDO Grotesk 400, 0.7rem escriptori / 10px mòbil, alineat a l'esquerra,
     separació de 0.65rem escriptori / 0.55rem mòbil respecte de la imatge),
     reserva d'espai sota la imatge (`- 2.1rem` al `captionSpace`) i color blanc
     a les slides negatives (amb retorn a fosc en hover-off). El peu va per

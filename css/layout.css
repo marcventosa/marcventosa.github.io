@@ -152,8 +152,8 @@
 
 .gallery-caption {
     font-family: var(--font-family-sans);
-    font-size: var(--type-small);
-    font-weight: 500;
+    font-size: 0.7rem;
+    font-weight: 400;
     line-height: var(--type-leading-body);
     letter-spacing: var(--type-tracking);
     color: var(--text-secondary);
