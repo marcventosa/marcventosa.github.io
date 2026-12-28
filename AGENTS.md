@@ -539,11 +539,27 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
   perfil a la cantonada superior esquerra (absolute, rotada -4°, darrere del
   nom groc); tancar la bio sempre torna al landing. Regles completes a la
   skill global `web-design`.
-- HEAD anterior: `b839dbf` *feat: negative image slides with unified black scene*,
-  que inclou la correcció de traduccions, `css/negative.css`, el sincronisme
-  `public/projects.json` i el projecte `ZIG-ZAM`.
-- **Treball en curs sense cometre: suport de peu de foto per imatge.**
-  Implementat (2026-11-12) a:
+- **Misc + admin com a centre de control (2026-12-28)**:
+  - Panell **Misc (:~})** a l'admin: grups → imatges jeràrquics, reordenar
+    amb ↑/↓, editar `project`/`caption`, afegir/treure imatges de la llibreria
+    `images/misc/`, filtres B/W/contrast/threshold, JSON cru i **Size /
+    prominence** (S 0.75 / M 1 / L 1.2 / XL 1.4) desat com a `scale`.
+  - En desar misc: `misc.json` + `public/misc.json`, fitxers de `images/misc/`
+    renumerats `NN-grup_NN_nom-original.ext` (originals + variants WebP),
+    manifest/crops actualitzats. `misc-8` ja publicat amb 2 imatges i variants.
+  - Mòbil: `reloadMiscImages()` en obrir `:~}`, swipe vertical permès
+    (`touch-action: pan-y`) i botó flotant `↑` (`.mobile-misc-back`) per tornar
+    a la landing. `#misc-section` continua sent 1 viewport amb posicions
+    aleatòries; per defecte `scale: 1` (sense mides aleatòries).
+  - Autosave silenciós de l'admin amb `seo: false` + `vite.config.js` ignorant
+    `public/**`, `images/**`, `images-manifest.json`, `image-crops.json` per
+    evitar recàrregues mentre s'edita; **Save** / **Refresh SEO** regeneren SEO.
+  - Escalat suau en hover de les targetes misc (`.misc-mini-gallery:hover`,
+    `scale: 1.14`, transició 0.35s) que es compon amb els wobbles existents.
+- **Cache busting de CSS**: `scripts/seo.mjs` afegeix `?v=<sha1>` a cada
+  `<link rel="stylesheet" href="css/...">` d'`index.html`; executar
+  `npm run seo` després de tocar CSS abans de cometre.
+- **Peus de foto per imatge (implementat i comès)** a:
   - `admin/admin.js` + `admin/admin.html`: subcard "Photo caption (peu de foto)"
     amb camps CA (`caption`) i EN opcional (`captionEn`) per entrada; el resum
     de la targeta mostra el peu. No substitueix el dropdown de text.
@@ -558,15 +574,19 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
     a les slides negatives (amb retorn a fosc en hover-off). El peu va per
     sobre de la franja negra (`z-index: 1`).
 - Verificat manualment a escriptori amb dades temporals (ja revertides):
-  imatge simple, layout portrait sense text i slide negativa. **Pendent de
-  provar**: admin (desar/reobrir el camp), mòbil, layout side-by-side amb
-  text i entrada dual amb peu. A la slide negativa el peu queda molt arran del
-  marge inferior: revisar si cal apujar-lo (p. ex. reduir `calc(... - 2.1rem)`
-  o afegir `padding-bottom`).
+  imatge simple, layout portrait sense text i slide negativa. A la slide
+  negativa el peu queda molt arran del marge inferior: revisar si cal apujar-lo
+  (p. ex. reduir `calc(... - 2.1rem)` o afegir `padding-bottom`).
 - No hi ha cap `caption` d'exemple a `projects.json`/`public/projects.json`;
   el camp és opcional i només apareix on es desi des de l'admin.
 - La web publicada serveix l'arrel de `main`; `profile.en.txt` i
   `strings.en.json` ja es veuen correctes en línia.
+- **Workflow acordat (2026-12-28)**: l'admin és la base de control visual de
+  tot (ha de ser complet i autosuficient); després de canvis rellevants,
+  executar els syncs generats que calgui (`npm run seo` sempre que es toqui
+  CSS o dades SEO/misc, `npm run translate`, `npm run optimize:images`),
+  cometre i fer `git push origin main`. No deixar canvis rellevants sense
+  pujar.
 - Pendents coneguts:
   - `NEXT-STEPS.md`: verificació manual a Google Search Console (token de
     verificació, enviar sitemap, inspeccionar `/`).
