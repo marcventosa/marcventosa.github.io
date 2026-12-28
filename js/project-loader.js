@@ -1094,7 +1094,7 @@ async function buildProjectSection(project) {
     const captionText = resolveCaption(item);
     // Leave room for the caption under the image on desktop; mobile sizes the
     // image from its width, so the caption simply stacks below it there.
-    const captionSpace = captionText ? ' - 1.9rem' : '';
+    const captionSpace = captionText ? ' - 2.1rem' : '';
 
     if (project.mobileLayout) {
       const textPos = project.mobileLayout.textPosition || 'below';

@@ -518,14 +518,16 @@ alternar CAT/EN i comprovar perfil + un projecte + misc; mirar la consola.
     imatge simple, dual (un peu per al parell) i layouts side-by-side; a mòbil
     apila el peu sota la imatge.
   - `css/layout.css`, `css/mobile.css`, `css/negative.css`: estil del peu
-    (mono, 0.72rem, centrat a escriptori / esquerra a mòbil), reserva d'espai
-    sota la imatge i color blanc a les slides negatives (amb retorn a fosc en
-    hover-off). El peu va per sobre de la franja negra (`z-index: 1`).
+    (BDO Grotesk, 0.875rem escriptori / 12px mòbil, alineat a l'esquerra,
+    separació de 0.65rem escriptori / 0.55rem mòbil respecte de la imatge),
+    reserva d'espai sota la imatge (`- 2.1rem` al `captionSpace`) i color blanc
+    a les slides negatives (amb retorn a fosc en hover-off). El peu va per
+    sobre de la franja negra (`z-index: 1`).
 - Verificat manualment a escriptori amb dades temporals (ja revertides):
   imatge simple, layout portrait sense text i slide negativa. **Pendent de
   provar**: admin (desar/reobrir el camp), mòbil, layout side-by-side amb
   text i entrada dual amb peu. A la slide negativa el peu queda molt arran del
-  marge inferior: revisar si cal apujar-lo (p. ex. reduir `calc(... - 1.9rem)`
+  marge inferior: revisar si cal apujar-lo (p. ex. reduir `calc(... - 2.1rem)`
   o afegir `padding-bottom`).
 - No hi ha cap `caption` d'exemple a `projects.json`/`public/projects.json`;
   el camp és opcional i només apareix on es desi des de l'admin.

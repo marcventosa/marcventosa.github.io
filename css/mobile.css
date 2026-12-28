@@ -582,11 +582,11 @@
   .gallery-figure {
     width: 100%;
     max-width: 100%;
-    gap: 0.3rem;
+    gap: 0.55rem;
   }
 
   .gallery-caption {
-    font-size: 15px;
+    font-size: 12px;
     line-height: 1.35;
     text-align: left;
   }
