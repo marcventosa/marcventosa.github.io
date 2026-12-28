@@ -29,7 +29,8 @@ const EDUCATION_PATH = path.join(ROOT, 'education.txt');
 const OG_IMAGE_REL = 'images/og-image.jpg';
 const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 
-const TITLE = "Marc Ventosa San Martino | Portfoli d'arquitectura i enginyeria";
+// Browser tab title: always lowercase 'ventosa san martino' (see AGENTS.md).
+const TITLE = 'ventosa san martino';
 const SEO_TITLE = "Marc Ventosa San Martino. Portfoli d'arquitectura i enginyeria";
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
 const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Portfolio d'arquitectura i enginyeria.`;

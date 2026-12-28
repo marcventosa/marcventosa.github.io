@@ -15,7 +15,7 @@ individual, cap PDF, cap projecte `hidden`.
   mateixa pàgina. `sitemap.xml` només té una `<url>`.
 - **Idioma**: català preferent + anglès. `index.html` amb `lang="ca"` i
   `hreflang="x-default"` cap a l'arrel; `og:locale` ca_ES + alternate en_US.
-- **Títol**: `Marc Ventosa San Martino — Arquitectura i Enginyeria`.
+- **Títol**: la pestanya del navegador (`<title>`) diu sempre `ventosa san martino` en minúscules; el títol llarg (`SEO_TITLE`) és només per a `og:title`/`twitter:title`/JSON-LD. Vegeu la regla fixa a `AGENTS.md`.
 - **Contingut estàtic**: resum semàntic de projectes, perfil, formació i
   registres dins `index.html` amb classe `.sr-only` (accessible a lectors de
   pantalla i crawlers, sense canviar el disseny). Es genera sol.

@@ -17,6 +17,22 @@ pedres hi ha al camí.
 > tocar `css/mobile.css`, `js/mobile-router.js`, `js/project-loader.js` o
 > `js/cargo-slitscan-enhanced.js`.
 
+> **Regla fixa — títol del lloc (`<title>`)**: la pestanya del navegador ha
+> de dir sempre exactament **`ventosa san martino`**, tot en minúscules.
+> No el substitueixis pel títol llarg de SEO. A `scripts/seo.mjs`,
+> `TITLE = 'ventosa san martino'` alimenta només el `<title>`;
+> `SEO_TITLE` (llarg, amb majúscules) és només per a `og:title`,
+> `twitter:title` i els `name` de JSON-LD (`WebSite`/`ProfilePage`).
+> Després de qualsevol `npm run seo`, comprova que `index.html` conté
+> `<title>ventosa san martino</title>`.
+
+> **Flux de treball — commit i sync**: després de qualsevol canvi rellevant,
+> fer sempre `commit` (format `<type>: <descripció>`) i `git push origin main`
+> per mantenir el repo sincronitzat amb GitHub Pages. Si el canvi afecta dades
+> generades, abans executar el sync corresponent (`npm run seo`,
+> `npm run translate`, `npm run optimize:images`) perquè arrel i `public/`
+> quedin iguals. No deixar canvis rellevants sense cometre ni sense pujar.
+
 > Les regles globals (`C:\Users\marcv\AGENTS.md`: seguretat, estil, testing,
 > ús dels MCP, etc.) **segueixen aplicant**. Aquest fitxer només afegeix el
 > context específic d'aquest projecte; no les substitueix.
