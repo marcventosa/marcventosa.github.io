@@ -34,8 +34,8 @@ const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 const TITLE = 'ventosa san martino';
 const SEO_TITLE = "Marc Ventosa San Martino. Portfoli d'arquitectura i enginyeria";
 const AUTHOR_NAME = 'Marc Ventosa San Martino';
-const DESCRIPTION_BASE = `Portfoli de ${AUTHOR_NAME}. Portfolio d'arquitectura i enginyeria.`;
-const DESCRIPTION_TAIL = 'UPC / KU Leuven.';
+const DESCRIPTION =
+  "portfoli marc ventosa san martino. arquitectura i enginyeria. upc. gravetats, neo-envelat, intramurs, lmdec, obra de fàbrica, digital twin, estructura tensada...";
 const EMAIL = 'marc.ventosa@estudiantat.upc.edu';
 const LINKEDIN = 'https://linkedin.com/in/marc-ventosa';
 
@@ -170,10 +170,8 @@ function projectLabel(project) {
   return project.label || String(project.id).toUpperCase();
 }
 
-function buildDescription(projects) {
-  const labels = projects.map(projectLabel).filter(Boolean);
-  if (!labels.length) return `${DESCRIPTION_BASE} ${DESCRIPTION_TAIL}`;
-  return `${DESCRIPTION_BASE} Projectes: ${labels.join(', ')}. ${DESCRIPTION_TAIL}`;
+function buildDescription() {
+  return DESCRIPTION;
 }
 
 function resolveImageAsset(src, manifest) {
