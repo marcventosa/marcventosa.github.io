@@ -52,7 +52,34 @@ const KNOWN_ABOUT = [
   'Urbanització',
   'Estructures hidràuliques',
   'Maquetes i fabricació digital',
+  'Rehabilitació',
+  'Estructures tensades',
+  'Modelatge 3D i CAD',
+  'Sostenibilitat',
   'Programació web'
+];
+
+const SITE_KEYWORDS = [
+  'Ventosa arquitectura',
+  'Ventosa portfoli',
+  'Ventosa portfolio',
+  'Ventosa architecture',
+  'Ventosa San Martino',
+  'Marc Ventosa arquitectura',
+  'Marc Ventosa enginyeria',
+  'Marc Ventosa San Martino',
+  'arquitectura i enginyeria',
+  'architecture & engineering',
+  'Barcelona',
+  'UPC',
+  'KU Leuven',
+  "projectes d'arquitectura",
+  'enginyeria civil',
+  "ponts d'obra de fàbrica",
+  'patrimoni històric',
+  'digital twins',
+  'maquetes',
+  'construcció'
 ];
 
 async function readText(filePath, fallback = '') {
@@ -269,7 +296,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     name: AUTHOR_NAME,
     givenName: 'Marc',
     familyName: 'Ventosa San Martino',
-    alternateName: ['Marc Ventosa', 'MARC VENTOSA SAN MARTINO'],
+    alternateName: ['Marc Ventosa', 'Marc Ventosa San Martino', 'Ventosa San Martino'],
     jobTitle: 'Arquitectura i enginyeria',
     description,
     disambiguatingDescription:
@@ -354,6 +381,15 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@id': `${SITE_URL}#website`,
         url: SITE_URL,
         name: SEO_TITLE,
+        alternateName: [
+          'Ventosa arquitectura',
+          'Ventosa portfoli',
+          'Ventosa architecture portfolio',
+          'Marc Ventosa San Martino'
+        ],
+        description:
+          "Ventosa arquitectura i enginyeria — portfoli de Marc Ventosa San Martino (Barcelona, UPC / KU Leuven).",
+        keywords: SITE_KEYWORDS.join(', '),
         inLanguage: ['ca', 'en'],
         publisher: { '@id': `${SITE_URL}#person` }
       },
@@ -362,7 +398,15 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@id': `${SITE_URL}#page`,
         url: SITE_URL,
         name: SEO_TITLE,
+        alternateName: [
+          'Ventosa arquitectura',
+          'Ventosa portfoli',
+          'Ventosa portfolio',
+          'Marc Ventosa arquitectura',
+          'Marc Ventosa enginyeria'
+        ],
         description,
+        keywords: SITE_KEYWORDS.join(', '),
         inLanguage: ['ca', 'en'],
         isPartOf: { '@id': `${SITE_URL}#website` },
         about: { '@id': `${SITE_URL}#person` },
@@ -520,7 +564,10 @@ function buildSeoContent({
   if (profileIntroEn || enTrajectoryHtml || enRegistresHtml || educationEnLines.length) {
     enLines.push('<div lang="en">');
     enLines.push(
-      `<h2>Portfolio of ${escapeHtml(AUTHOR_NAME)} — architecture &amp; engineering</h2>`
+      `<h2>Ventosa architecture portfolio — ${escapeHtml(AUTHOR_NAME)}, architecture &amp; engineering</h2>`
+    );
+    enLines.push(
+      '<p>Ventosa architecture &amp; engineering portfolio by Marc Ventosa San Martino (Barcelona, UPC / KU Leuven): architecture, civil engineering, historic heritage, masonry bridges, digital twins, models and construction.</p>'
     );
     if (profileIntroEn) {
       enLines.push(`<p>${escapeHtml(stripSeparatorDashes(plainText(profileIntroEn)))}</p>`);
@@ -534,8 +581,9 @@ function buildSeoContent({
   }
 
   const lines = [
-    '<section id="seo-index" class="sr-only" aria-label="Resum del portfolio de Marc Ventosa San Martino">',
-    `<p><strong>Portfoli de ${escapeHtml(AUTHOR_NAME)}</strong>. Portfolio d'arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
+    '<section id="seo-index" class="sr-only" aria-label="Ventosa arquitectura — portfoli de Marc Ventosa San Martino">',
+    `<p><strong>Ventosa arquitectura</strong> — <strong>Ventosa portfoli</strong> d'arquitectura i enginyeria de ${escapeHtml(AUTHOR_NAME)} (Barcelona, UPC / KU Leuven). Portfolio d'arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
+    "<p>Projectes d'arquitectura, enginyeria civil, patrimoni històric, ponts d'obra de fàbrica, digital twins, maquetes i construcció.</p>",
     educationLines.length
       ? `<p>Formació: ${educationLines.map(escapeHtml).join(' · ')}</p>`
       : '',
