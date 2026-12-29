@@ -25,8 +25,11 @@ const INDEX_PATH = path.join(ROOT, 'index.html');
 const MANIFEST_PATH = path.join(ROOT, 'images-manifest.json');
 const MISC_PATH = path.join(ROOT, 'misc.json');
 const PROFILE_PATH = path.join(ROOT, 'profile.json');
+const PROFILE_EN_PATH = path.join(ROOT, 'profile.en.json');
 const PROFILE_INTRO_PATH = path.join(ROOT, 'profile.txt');
+const PROFILE_INTRO_EN_PATH = path.join(ROOT, 'profile.en.txt');
 const EDUCATION_PATH = path.join(ROOT, 'education.txt');
+const EDUCATION_EN_PATH = path.join(ROOT, 'education.en.txt');
 const OG_IMAGE_REL = 'images/og-image.jpg';
 const OG_IMAGE_URL = `${SITE_ORIGIN}/${OG_IMAGE_REL}`;
 
@@ -38,6 +41,7 @@ const DESCRIPTION =
   "portfoli marc ventosa san martino. arquitectura i enginyeria. upc. gravetats, neo-envelat, intramurs, lmdec, obra de fàbrica, digital twin, estructura tensada...";
 const EMAIL = 'marc.ventosa@estudiantat.upc.edu';
 const LINKEDIN = 'https://linkedin.com/in/marc-ventosa';
+const GITHUB = 'https://github.com/marcventosa';
 
 const KNOWN_ABOUT = [
   'Arquitectura',
@@ -254,7 +258,7 @@ async function collectPublicImages(projects, misc, manifest, hiddenIds) {
 
 function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
   const description = buildDescription(projects);
-  const sameAs = new Set([LINKEDIN]);
+  const sameAs = new Set([LINKEDIN, GITHUB]);
   for (const reg of profile.registres || []) {
     if (reg && reg.link) sameAs.add(reg.link);
   }
@@ -265,12 +269,21 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     name: AUTHOR_NAME,
     givenName: 'Marc',
     familyName: 'Ventosa San Martino',
-    alternateName: 'Marc Ventosa',
+    alternateName: ['Marc Ventosa', 'MARC VENTOSA SAN MARTINO'],
     jobTitle: 'Arquitectura i enginyeria',
     description,
+    disambiguatingDescription:
+      "Portfolio personal de Marc Ventosa San Martino (UPC, Barcelona): arquitectura, enginyeria civil, patrimoni i construcció. No confondre amb altres persones anomenades Marc Ventosa.",
     url: SITE_URL,
     image: OG_IMAGE_URL,
     email: `mailto:${EMAIL}`,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Barcelona',
+      addressRegion: 'Catalunya',
+      addressCountry: 'ES'
+    },
+    knowsLanguage: ['ca', 'es', 'en', 'fr'],
     alumniOf: [
       {
         '@type': 'CollegeOrUniversity',
@@ -305,9 +318,29 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
           500
         ),
         creator: { '@id': `${SITE_URL}#person` },
-        position: index + 1
+        position: index + 1,
+        inLanguage: ['ca', 'en'],
+        genre: 'Arquitectura i enginyeria',
+        keywords: [
+          ...new Set(
+            [
+              projectLabel(project),
+              info.title,
+              info.subtitle,
+              'arquitectura',
+              'enginyeria',
+              'architecture',
+              'engineering'
+            ]
+              .map((part) => stripSeparatorDashes(part || ''))
+              .filter(Boolean)
+          )
+        ].join(', ')
       };
-      if (images.length) work.image = images[0];
+      if (info.title) {
+        work.locationCreated = { '@type': 'Place', name: stripSeparatorDashes(info.title) };
+      }
+      if (images.length) work.image = images.length === 1 ? images[0] : images.slice(0, 4);
       return work;
     })
   };
@@ -321,7 +354,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         '@id': `${SITE_URL}#website`,
         url: SITE_URL,
         name: SEO_TITLE,
-        inLanguage: 'ca',
+        inLanguage: ['ca', 'en'],
         publisher: { '@id': `${SITE_URL}#person` }
       },
       {
@@ -330,7 +363,7 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
         url: SITE_URL,
         name: SEO_TITLE,
         description,
-        inLanguage: 'ca',
+        inLanguage: ['ca', 'en'],
         isPartOf: { '@id': `${SITE_URL}#website` },
         about: { '@id': `${SITE_URL}#person` },
         mainEntity: { '@id': `${SITE_URL}#person` }
@@ -363,6 +396,9 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
     `<meta property="og:image:alt" content="${escapeHtml(`${AUTHOR_NAME}. Arquitectura i enginyeria`)}">`,
+    '<meta name="author" content="Marc Ventosa San Martino">',
+    `<link rel="me" href="${LINKEDIN}">`,
+    `<link rel="me" href="${GITHUB}">`,
     '<meta property="og:locale" content="ca_ES">',
     '<meta property="og:locale:alternate" content="en_US">',
     '<meta name="twitter:card" content="summary_large_image">',
@@ -373,7 +409,43 @@ function buildMetaBlock({ projects, profile, imageSets, summaryTexts }) {
   ].join('\n');
 }
 
-function buildSeoContent({ projects, profile, profileIntro, education, misc, summaryTexts }) {
+function buildTextBlocksHtml(blocks, lang) {
+  if (!Array.isArray(blocks) || !blocks.length) return '';
+  const parts = [];
+  for (const block of blocks) {
+    const title = stripSeparatorDashes(block.title || '');
+    const subtitle = stripSeparatorDashes(plainText(block.subtitle || ''));
+    if (title || subtitle) {
+      const meta = [];
+      if (title) meta.push(`<strong>${escapeHtml(title)}</strong>`);
+      if (subtitle) meta.push(escapeHtml(subtitle));
+      parts.push(`<p>${meta.join('. ')}</p>`);
+    }
+    const paragraphs = String(block.body || '')
+      .replace(/\r\n?/g, '\n')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    for (const paragraph of paragraphs) {
+      parts.push(`<p>${richText(paragraph)}</p>`);
+    }
+  }
+  if (!parts.length) return '';
+  return `<div class="seo-project-text" lang="${lang}">\n${parts.join('\n')}\n</div>`;
+}
+
+function buildSeoContent({
+  projects,
+  profile,
+  profileEn,
+  profileIntro,
+  profileIntroEn,
+  education,
+  educationEn,
+  misc,
+  summaryTexts,
+  projectTexts
+}) {
   const educationLines = String(education || '')
     .split(/\r?\n/)
     .map((line) => stripSeparatorDashes(line))
@@ -383,12 +455,17 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
   for (const project of projects) {
     const label = projectLabel(project);
     const info = summaryTexts.get(project.id) || {};
+    const full = projectTexts.get(project.id) || { ca: [], en: [] };
     const parts = [`<h3>${escapeHtml(label)}</h3>`];
     const metaBits = [];
     if (info.title) metaBits.push(`<strong>${escapeHtml(info.title)}</strong>`);
     if (info.subtitle) metaBits.push(escapeHtml(info.subtitle));
     if (metaBits.length) parts.push(`<p>${metaBits.join('. ')}</p>`);
     if (info.summary) parts.push(`<p>${richText(stripSeparatorDashes(info.summary))}</p>`);
+    const fullCa = buildTextBlocksHtml(full.ca, 'ca');
+    const fullEn = buildTextBlocksHtml(full.en, 'en');
+    if (fullCa) parts.push(fullCa);
+    if (fullEn) parts.push(fullEn);
     projectHtml.push(`<article>\n${parts.join('\n')}\n</article>`);
   }
 
@@ -417,6 +494,45 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
     if (caption && !miscCaptions.includes(caption)) miscCaptions.push(caption);
   }
 
+  const educationEnLines = String(educationEn || '')
+    .split(/\r?\n/)
+    .map((line) => stripSeparatorDashes(line))
+    .filter(Boolean);
+
+  const enTrajectoryHtml = ((profileEn && profileEn.trajectoria) || [])
+    .map((item) => {
+      const role = stripSeparatorDashes([item.position, item.year].filter(Boolean).join(' '));
+      const learnings = stripSeparatorDashes(plainText(item.learnings || ''));
+      return `<li>${escapeHtml(role)}${learnings ? `: ${escapeHtml(learnings)}` : ''}</li>`;
+    })
+    .join('\n');
+
+  const enRegistresHtml = ((profileEn && profileEn.registres) || [])
+    .map((item) => {
+      const title = stripSeparatorDashes(plainText(item.title || ''));
+      const description = stripSeparatorDashes(plainText(item.description || ''));
+      const date = stripSeparatorDashes(plainText(item.date || ''));
+      return `<li>${escapeHtml(title)}${description ? `: ${escapeHtml(description)}` : ''}${date ? ` (${escapeHtml(date)})` : ''}</li>`;
+    })
+    .join('\n');
+
+  const enLines = [];
+  if (profileIntroEn || enTrajectoryHtml || enRegistresHtml || educationEnLines.length) {
+    enLines.push('<div lang="en">');
+    enLines.push(
+      `<h2>Portfolio of ${escapeHtml(AUTHOR_NAME)} — architecture &amp; engineering</h2>`
+    );
+    if (profileIntroEn) {
+      enLines.push(`<p>${escapeHtml(stripSeparatorDashes(plainText(profileIntroEn)))}</p>`);
+    }
+    if (educationEnLines.length) {
+      enLines.push(`<p>Education: ${educationEnLines.map(escapeHtml).join(' · ')}</p>`);
+    }
+    if (enTrajectoryHtml) enLines.push(`<h3>Career</h3>\n<ul>\n${enTrajectoryHtml}\n</ul>`);
+    if (enRegistresHtml) enLines.push(`<h3>Publications</h3>\n<ul>\n${enRegistresHtml}\n</ul>`);
+    enLines.push('</div>');
+  }
+
   const lines = [
     '<section id="seo-index" class="sr-only" aria-label="Resum del portfolio de Marc Ventosa San Martino">',
     `<p><strong>Portfoli de ${escapeHtml(AUTHOR_NAME)}</strong>. Portfolio d'arquitectura i enginyeria. ${escapeHtml(stripSeparatorDashes(plainText(profileIntro)))}</p>`,
@@ -430,7 +546,8 @@ function buildSeoContent({ projects, profile, profileIntro, education, misc, sum
     registresHtml ? `<ul>\n${registresHtml}\n</ul>` : '',
     miscCaptions.length
       ? `<h2>Altres treballs</h2>\n<ul>\n${miscCaptions.map((c) => `<li>${escapeHtml(c)}</li>`).join('\n')}\n</ul>`
-      : ''
+      : '',
+    ...enLines
   ];
   return lines.filter(Boolean).join('\n');
 }
@@ -561,11 +678,15 @@ async function main() {
   }
   const misc = await readJson(MISC_PATH, []);
   const profile = await readJson(PROFILE_PATH, { trajectoria: [], registres: [] });
+  const profileEn = await readJson(PROFILE_EN_PATH, null);
   const profileIntro = await readText(PROFILE_INTRO_PATH, '');
+  const profileIntroEn = await readText(PROFILE_INTRO_EN_PATH, '');
   const education = await readText(EDUCATION_PATH, '');
+  const educationEn = await readText(EDUCATION_EN_PATH, '');
   const today = new Date().toISOString().slice(0, 10);
 
   const summaryTexts = new Map();
+  const projectTexts = new Map();
   for (const project of visible) {
     const raw = await readText(path.join(IMAGES_DIR, project.id, 'text.txt'), '');
     const blocks = parseTextBlocks(raw);
@@ -576,6 +697,31 @@ async function main() {
       subtitle: stripSeparatorDashes(plainText(first.subtitle)),
       summary: stripSeparatorDashes(summary)
     });
+
+    // Full texts actually referenced by the public gallery (CA + EN), so
+    // every word of the project copy is in the crawlable HTML.
+    const labels = [];
+    for (const item of project.gallery || []) {
+      const value = typeof item?.text === 'string' ? item.text.trim().toLowerCase() : '';
+      if (/^text\d+$/.test(value) && !labels.includes(value)) labels.push(value);
+    }
+    if (labels.length) {
+      const englishRaw = await readText(path.join(IMAGES_DIR, project.id, 'text.en.txt'), '');
+      const caBlocks = blocks;
+      const enBlocks = parseTextBlocks(englishRaw);
+      const pick = (list) =>
+        labels
+          .map((label) => list[Number(label.slice(4)) - 1])
+          .filter(Boolean)
+          .map((block) => ({
+            title: block.title,
+            subtitle: block.subtitle,
+            body: block.body
+          }));
+      projectTexts.set(project.id, { ca: pick(caBlocks), en: pick(enBlocks) });
+    } else {
+      projectTexts.set(project.id, { ca: [], en: [] });
+    }
   }
 
   const images = await collectPublicImages(visible, misc, manifest, hiddenIds);
@@ -592,7 +738,7 @@ async function main() {
       if (!(await fileExists(asset))) continue;
       const url = absoluteUrl(asset);
       if (!urls.includes(url)) urls.push(url);
-      if (urls.length >= 1) break;
+      if (urls.length >= 4) break;
     }
     imagesByProject.set(project.id, urls);
   }
@@ -606,10 +752,14 @@ async function main() {
   const contentBlock = buildSeoContent({
     projects: visible,
     profile,
+    profileEn,
     profileIntro,
+    profileIntroEn,
     education,
+    educationEn,
     misc,
-    summaryTexts
+    summaryTexts,
+    projectTexts
   });
 
   let html = await fs.readFile(INDEX_PATH, 'utf8');
