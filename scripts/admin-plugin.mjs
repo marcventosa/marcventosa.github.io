@@ -85,6 +85,13 @@ function normalizeMiscGroups(groups) {
       if (project) out.project = project;
       const caption = typeof group.caption === 'string' ? group.caption.trim() : '';
       if (caption) out.caption = caption;
+      const rawYear =
+        typeof group.year === 'number' && Number.isFinite(group.year)
+          ? String(group.year)
+          : typeof group.year === 'string'
+            ? group.year.trim()
+            : '';
+      if (rawYear) out.year = rawYear.slice(0, 40);
       if (typeof group.scale === 'number' && Number.isFinite(group.scale)) {
         const scale = Math.round(Math.min(1.6, Math.max(0.5, group.scale)) * 100) / 100;
         if (scale !== 1) out.scale = scale;

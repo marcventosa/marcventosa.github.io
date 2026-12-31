@@ -477,10 +477,21 @@ async function loadMiscImages(force = false) {
 
         galleryDiv.appendChild(img);
 
-        if (group.caption) {
+        if (group.caption || group.year) {
           const caption = document.createElement('div');
           caption.className = 'misc-image-caption';
-          caption.textContent = group.caption;
+          if (group.year) {
+            const year = document.createElement('div');
+            year.className = 'misc-image-caption-year';
+            year.textContent = group.year;
+            caption.appendChild(year);
+          }
+          if (group.caption) {
+            const text = document.createElement('div');
+            text.className = 'misc-image-caption-text';
+            text.textContent = group.caption;
+            caption.appendChild(text);
+          }
           galleryDiv.appendChild(caption);
         }
 

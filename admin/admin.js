@@ -980,8 +980,9 @@ function miscGroupSummary(group) {
   const count = Array.isArray(group.images) ? group.images.length : 0;
   const scale = miscGroupScale(group);
   const size = scale !== 1 ? ' · ×' + scale.toFixed(2) : '';
+  const year = group.year ? ' · ' + group.year : '';
   const caption = group.caption ? ' · ' + group.caption : '';
-  return (group.project || '(no project)') + ' · ' + count + ' image' + (count === 1 ? '' : 's') + size + caption;
+  return (group.project || '(no project)') + year + ' · ' + count + ' image' + (count === 1 ? '' : 's') + size + caption;
 }
 
 function selectMiscGroup(index) {
@@ -1043,6 +1044,19 @@ function buildMiscGroup(group, gi) {
     markMiscDirty();
   });
   grid.appendChild(field('Group id', projectInput));
+
+  const yearInput = document.createElement('input');
+  yearInput.type = 'text';
+  yearInput.value = group.year || '';
+  yearInput.placeholder = 'e.g. 2024';
+  yearInput.addEventListener('input', () => {
+    const value = yearInput.value.trim();
+    if (value) group.year = value;
+    else delete group.year;
+    summary.textContent = miscGroupSummary(group);
+    markMiscDirty();
+  });
+  grid.appendChild(field('Year (optional)', yearInput));
 
   const sizeSelect = document.createElement('select');
   const currentScale = miscGroupScale(group);
